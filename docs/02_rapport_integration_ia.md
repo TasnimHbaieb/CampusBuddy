@@ -223,5 +223,6 @@ dart format lib test
 flutter analyze
 flutter test test/widget_test.dart
 flutter test --update-goldens test/screenshots_test.dart
+flutter build apk --release
 flutter build windows --release
 ```

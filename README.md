@@ -37,9 +37,11 @@ Les ressources graphiques sont générées localement par `tools/generate_assets
 
 ```powershell
 flutter pub get
-flutter run              # Windows, Chrome, Edge ou appareil connecté
+flutter run              # Windows, Chrome, Edge ou appareil Android connecté
 flutter analyze
 flutter test
+flutter build apk --release
+flutter build windows --release
 ```
 
 Pour régénérer les captures d’écran :
@@ -74,4 +76,4 @@ Le dépôt public sera disponible à l’adresse : `https://github.com/<utilisat
 
 ## 🛠️ Technologies
 
-Flutter 3.47 · Dart 3.13 · Material 3 · `url_launcher` · `share_plus` · tests `flutter_test` · captures golden.
+Flutter 3.47 · Dart 3.13 · Material 3 · Android / Web / Windows · `url_launcher` · `share_plus` · tests `flutter_test` · captures golden.
