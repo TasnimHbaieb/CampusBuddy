@@ -1,0 +1,53 @@
+import 'package:campus_buddy/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Génère les captures d'écran de documentation avec :
+///   flutter test --update-goldens test/screenshots_test.dart
+void main() {
+  Future<void> prepare(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const CampusBuddyApp());
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Capture - Accueil', (WidgetTester tester) async {
+    await prepare(tester);
+    await expectLater(
+      find.byType(Scaffold).first,
+      matchesGoldenFile('../screenshots/01_accueil.png'),
+    );
+  });
+
+  testWidgets('Capture - Planning', (WidgetTester tester) async {
+    await prepare(tester);
+    await tester.tap(find.text('Planning'));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(Scaffold).first,
+      matchesGoldenFile('../screenshots/02_planning.png'),
+    );
+  });
+
+  testWidgets('Capture - Profil', (WidgetTester tester) async {
+    await prepare(tester);
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(Scaffold).first,
+      matchesGoldenFile('../screenshots/03_profil.png'),
+    );
+  });
+
+  testWidgets('Capture - Détail événement', (WidgetTester tester) async {
+    await prepare(tester);
+    await tester.tap(find.text('Atelier Flutter & Material 3').first);
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    await expectLater(
+      find.byType(Scaffold).last,
+      matchesGoldenFile('../screenshots/04_detail_evenement.png'),
+    );
+  });
+}
