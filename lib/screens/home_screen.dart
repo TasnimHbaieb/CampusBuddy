@@ -1,0 +1,330 @@
+import 'package:campus_buddy/data/mock_data.dart';
+import 'package:campus_buddy/models/campus_event.dart';
+import 'package:campus_buddy/models/event_category.dart';
+import 'package:campus_buddy/routes.dart';
+import 'package:campus_buddy/services/platform_services.dart';
+import 'package:campus_buddy/theme/app_theme.dart';
+import 'package:campus_buddy/widgets/event_card.dart';
+import 'package:campus_buddy/widgets/quick_action_card.dart';
+import 'package:campus_buddy/widgets/section_header.dart';
+import 'package:flutter/material.dart';
+
+/// Écran d'accueil : recherche, filtres, raccourcis et liste d'événements.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  List<CampusEvent> _events = List<CampusEvent>.of(MockData.events);
+  EventCategory? _category;
+  bool _favoritesOnly = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<CampusEvent> get _filteredEvents {
+    final String query = _searchController.text.trim().toLowerCase();
+    return _events.where((CampusEvent event) {
+      final bool matchesQuery =
+          query.isEmpty ||
+          event.title.toLowerCase().contains(query) ||
+          event.location.toLowerCase().contains(query) ||
+          event.tags.any((String tag) => tag.toLowerCase().contains(query));
+      final bool matchesCategory =
+          _category == null || event.category == _category;
+      final bool matchesFavorite = !_favoritesOnly || event.isFavorite;
+      return matchesQuery && matchesCategory && matchesFavorite;
+    }).toList();
+  }
+
+  void _replaceEvent(CampusEvent updated) {
+    if (!mounted) return;
+    setState(() {
+      _events = _events
+          .map((CampusEvent e) => e.id == updated.id ? updated : e)
+          .toList();
+    });
+  }
+
+  void _toggleFavorite(CampusEvent event) {
+    final CampusEvent updated = event.copyWith(isFavorite: !event.isFavorite);
+    _replaceEvent(updated);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          updated.isFavorite
+              ? '« ${updated.title} » ajouté aux favoris'
+              : '« ${updated.title} » retiré des favoris',
+        ),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _openDetail(CampusEvent event) async {
+    final Object? result = await Navigator.pushNamed(
+      context,
+      Routes.eventDetail,
+      arguments: event,
+    );
+    if (result is CampusEvent) _replaceEvent(result);
+  }
+
+  Future<void> _openAction(String url) async {
+    final bool ok = await PlatformServices.openUrl(url);
+    if (!mounted) return;
+    PlatformServices.showResultSnackBar(
+      context,
+      'Service ouvert dans le navigateur.',
+      'Impossible d’ouvrir ce service.',
+      ok,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final List<CampusEvent> events = _filteredEvents;
+
+    return SafeArea(
+      child: CustomScrollView(
+        slivers: <Widget>[
+          SliverToBoxAdapter(child: _buildTopBar(theme)),
+          SliverToBoxAdapter(child: _buildBanner(theme)),
+          SliverToBoxAdapter(child: _buildSearch(theme)),
+          SliverToBoxAdapter(child: _buildQuickActions(theme)),
+          SliverToBoxAdapter(child: _buildFilters(theme)),
+          SliverToBoxAdapter(
+            child: SectionHeader(
+              title: 'Événements à venir',
+              subtitle:
+                  '${events.length} événement${events.length > 1 ? 's' : ''} trouvé${events.length > 1 ? 's' : ''}',
+              action: TextButton(
+                onPressed: () => setState(() {
+                  _searchController.clear();
+                  _category = null;
+                  _favoritesOnly = false;
+                }),
+                child: const Text('Réinitialiser'),
+              ),
+            ),
+          ),
+          if (events.isEmpty)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(Icons.search_off, size: 48),
+                      SizedBox(height: 12),
+                      Text('Aucun événement ne correspond à votre recherche.'),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else
+            SliverList.builder(
+              itemCount: events.length,
+              itemBuilder: (BuildContext context, int index) {
+                final CampusEvent event = events[index];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: EventCard(
+                    event: event,
+                    onOpen: () => _openDetail(event),
+                    onToggleFavorite: () => _toggleFavorite(event),
+                  ),
+                );
+              },
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopBar(ThemeData theme) {
+    final int favorites = _events.where((CampusEvent e) => e.isFavorite).length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+      child: Row(
+        children: <Widget>[
+          Image.asset('assets/images/logo.png', width: 44, height: 44),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'CampusBuddy',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'Votre compagnon de campus',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Afficher mes favoris',
+            icon: Badge(
+              isLabelVisible: favorites > 0,
+              label: Text('$favorites'),
+              child: Icon(
+                _favoritesOnly ? Icons.favorite : Icons.favorite_border,
+                color: _favoritesOnly ? Colors.red : null,
+              ),
+            ),
+            onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBanner(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppTheme.radius),
+        child: Stack(
+          children: <Widget>[
+            Image.asset(
+              'assets/images/banner.png',
+              width: double.infinity,
+              height: 168,
+              fit: BoxFit.cover,
+            ),
+            Container(
+              height: 168,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: <Color>[
+                    Colors.transparent,
+                    theme.colorScheme.scrim.withValues(alpha: 0.72),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 18,
+              bottom: 16,
+              right: 18,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Votre campus, vos rendez-vous',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${MockData.events.length} événements · 3 jours à venir',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearch(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          hintText: 'Rechercher un événement, un lieu…',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: _searchController.text.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {});
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickActions(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: SizedBox(
+        height: 108,
+        child: GridView.count(
+          crossAxisCount: 4,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 0.85,
+          children: MockData.quickActions
+              .map(
+                (action) => QuickActionCard(
+                  action: action,
+                  onTap: () => _openAction(action.url),
+                ),
+              )
+              .toList(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilters(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+      child: RadioGroup<EventCategory?>(
+        groupValue: _category,
+        onChanged: (EventCategory? selected) =>
+            setState(() => _category = selected),
+        child: Wrap(
+          spacing: 2,
+          children: <Widget>[
+            _filterOption(null, 'Tous', theme),
+            for (final EventCategory category in EventCategory.values)
+              _filterOption(category, category.label, theme),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _filterOption(EventCategory? value, String label, ThemeData theme) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Radio<EventCategory?>(value: value),
+        Text(label, style: theme.textTheme.labelLarge),
+      ],
+    );
+  }
+}
