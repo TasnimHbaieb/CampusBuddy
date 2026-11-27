@@ -82,7 +82,7 @@ class _EventCardState extends State<EventCard> {
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: SizedBox(
-          height: 132,
+          height: 148,
           child: Stack(
             children: <Widget>[
               InkWell(

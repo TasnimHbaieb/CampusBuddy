@@ -158,10 +158,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildTopBar(ThemeData theme) {
     final int favorites = _events.where((CampusEvent e) => e.isFavorite).length;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
       child: Row(
         children: <Widget>[
-          Image.asset('assets/images/logo.png', width: 44, height: 44),
+          Image.asset('assets/images/logo.png', width: 40, height: 40),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -198,8 +198,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildBanner(ThemeData theme) {
+    const double bannerHeight = 124;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppTheme.radius),
         child: Stack(
@@ -207,11 +208,11 @@ class _HomeScreenState extends State<HomeScreen> {
             Image.asset(
               'assets/images/banner.png',
               width: double.infinity,
-              height: 168,
+              height: bannerHeight,
               fit: BoxFit.cover,
             ),
             Container(
-              height: 168,
+              height: bannerHeight,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: <Color>[
@@ -224,9 +225,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             Positioned(
-              left: 18,
-              bottom: 16,
-              right: 18,
+              left: 16,
+              right: 16,
+              bottom: 12,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -255,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildSearch(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: TextField(
         controller: _searchController,
         onChanged: (_) => setState(() {}),
@@ -278,14 +279,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildQuickActions(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: SizedBox(
-        height: 108,
+        height: 96,
         child: GridView.count(
           crossAxisCount: 4,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 0.85,
+          childAspectRatio: 0.95,
           children: MockData.quickActions
               .map(
                 (action) => QuickActionCard(
@@ -301,18 +302,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildFilters(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       child: RadioGroup<EventCategory?>(
         groupValue: _category,
         onChanged: (EventCategory? selected) =>
             setState(() => _category = selected),
-        child: Wrap(
-          spacing: 2,
-          children: <Widget>[
-            _filterOption(null, 'Tous', theme),
-            for (final EventCategory category in EventCategory.values)
-              _filterOption(category, category.label, theme),
-          ],
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              _filterOption(null, 'Tous', theme),
+              for (final EventCategory category in EventCategory.values)
+                _filterOption(category, category.label, theme),
+            ],
+          ),
         ),
       ),
     );
@@ -322,8 +326,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Radio<EventCategory?>(value: value),
-        Text(label, style: theme.textTheme.labelLarge),
+        Radio<EventCategory?>(
+          value: value,
+          visualDensity: VisualDensity.compact,
+        ),
+        Text(label, style: theme.textTheme.labelMedium),
       ],
     );
   }

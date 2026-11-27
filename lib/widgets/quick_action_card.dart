@@ -15,7 +15,7 @@ class QuickActionCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(16),
@@ -26,8 +26,8 @@ class QuickActionCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(action.icon, size: 24, color: theme.colorScheme.primary),
-            const SizedBox(height: 8),
+            Icon(action.icon, size: 22, color: theme.colorScheme.primary),
+            const SizedBox(height: 4),
             Text(
               action.label,
               textAlign: TextAlign.center,

@@ -1,4 +1,5 @@
 import 'package:campus_buddy/main.dart';
+import 'package:campus_buddy/widgets/event_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -6,8 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 ///   flutter test --update-goldens test/screenshots_test.dart
 void main() {
   Future<void> prepare(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1080, 1920);
-    tester.view.devicePixelRatio = 1.0;
+    // 390 x 844 pixels logiques, soit un smartphone standard en @3x.
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const CampusBuddyApp());
     await tester.pumpAndSettle();
@@ -43,7 +45,9 @@ void main() {
 
   testWidgets('Capture - Détail événement', (WidgetTester tester) async {
     await prepare(tester);
-    await tester.tap(find.text('Atelier Flutter & Material 3').first);
+    await tester.ensureVisible(find.byType(EventCard).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(EventCard).first);
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     await expectLater(
       find.byType(Scaffold).last,

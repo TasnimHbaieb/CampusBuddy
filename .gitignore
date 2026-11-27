@@ -49,3 +49,7 @@ app.*.map.json
 
 # Kotlin build session markers
 android/.kotlin/
+
+# Generated test artifacts and Gradle cache
+test/failures/
+.gradle/

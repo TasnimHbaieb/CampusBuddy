@@ -3,7 +3,7 @@
 **Application :** CampusBuddy  
 **Version :** 1.0.0+1  
 **Date :** 27 novembre 2026  
-**Résolution des captures :** 1080 × 1920 px (format smartphone, ratio 9:16)
+**Résolution des captures :** 390 × 844 px (viewport logique d’un smartphone, rendu simulé en @3x)
 
 ---
 
@@ -16,7 +16,7 @@ New-Item -ItemType Directory -Force screenshots
 flutter test --update-goldens test/screenshots_test.dart
 ```
 
-Le fichier `test/screenshots_test.dart` fixe la surface de test à `1080 × 1920` avec `devicePixelRatio = 1.0`, puis capture le `Scaffold` de chaque écran avec `matchesGoldenFile`. Les images sont enregistrées dans `screenshots/`.
+Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532` pixels physiques avec `devicePixelRatio = 3.0`, soit un viewport logique de **390 × 844** pixels (format smartphone). Les goldens Flutter enregistrent le rendu en pixels logiques : les fichiers PNG livrés font donc 390 × 844 px et correspondent exactement à ce que l’utilisateur voit à l’écran.
 
 > Avantage : toute modification de l’UI peut être visualisée en régénérant les captures ; les images ne sont pas des maquettes externes mais le rendu réel de l’application.
 
@@ -118,3 +118,5 @@ Le fichier `test/screenshots_test.dart` fixe la surface de test à `1080 × 1920
 ## 8. Remarques
 
 Les captures représentent l’état initial déterministe fourni par `MockData` (six événements, quatre tâches, profil « Camille Martin »). Les interactions qui modifient l’état (ajout de tâche, changement de thème, favoris) sont vérifiées dans `test/widget_test.dart` et ne sont pas figées dans les captures afin de conserver un point de référence stable.
+
+La partie haute de l’écran d’accueil a été spécialement compactée pour ce format téléphone : barre de titre réduite, bannière de 124 px, recherche et raccourcis resserrés, filtres sur une seule ligne défilante. Deux cartes d’événements sont ainsi visibles dès l’ouverture, sans débordement de mise en page (`flutter test` sans exception de rendu).

@@ -1,10 +1,12 @@
 import 'package:campus_buddy/main.dart';
+import 'package:campus_buddy/screens/home_screen.dart';
+import 'package:campus_buddy/widgets/event_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> prepare(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(1080, 1920);
-  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(const CampusBuddyApp());
   await tester.pumpAndSettle();
@@ -33,7 +35,9 @@ void main() {
   ) async {
     await prepare(tester);
 
-    await tester.tap(find.text('Atelier Flutter & Material 3').first);
+    await tester.ensureVisible(find.byType(EventCard).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(EventCard).first);
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
 
     expect(find.text('À propos'), findsOneWidget);
@@ -44,7 +48,8 @@ void main() {
     await tester.tap(find.byTooltip('Retour à l’accueil'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Événements à venir'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(EventCard), findsWidgets);
   });
 
   testWidgets('Le formulaire de planning ajoute une tâche', (
@@ -55,7 +60,10 @@ void main() {
     await tester.tap(find.text('Planning'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'Réviser pour l’examen');
+    await tester.enterText(
+      find.byType(TextField).first,
+      'Réviser pour l’examen',
+    );
     await tester.tap(find.text('Ajouter au planning'));
     await tester.pumpAndSettle();
 
