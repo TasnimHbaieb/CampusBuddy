@@ -26,7 +26,7 @@ Règles d’ingénierie des prompts appliquées :
 | Demande de validation | « Signale les API dépréciées et les Risques de layout » |
 | Itération | Reformulation après chaque erreur détectée par `flutter analyze` |
 
-**Validation systématique :** `dart format`, `flutter analyze` (0 issue), `flutter test` (3 tests), puis génération des captures golden (4 écrans). Aucun extrait généré n’a été intégré directement sans cette étape.
+**Validation systématique :** `dart format`, `flutter analyze` (0 issue), `flutter test` (3 tests), puis génération des captures golden (4 écrans + vue large). Aucun extrait généré n’a été intégré directement sans cette étape.
 
 ---
 

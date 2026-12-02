@@ -4,6 +4,8 @@ import 'package:campus_buddy/widgets/event_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_fonts.dart';
+
 Future<void> prepare(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3.0;
@@ -13,6 +15,9 @@ Future<void> prepare(WidgetTester tester) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadTestFonts);
+
   testWidgets('La navigation par onglets affiche les trois écrans principaux', (
     WidgetTester tester,
   ) async {

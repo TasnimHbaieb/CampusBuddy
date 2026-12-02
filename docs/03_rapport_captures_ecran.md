@@ -2,8 +2,8 @@
 
 **Application :** CampusBuddy  
 **Version :** 1.0.0+1  
-**Date :** 27 novembre 2026  
-**Résolution des captures :** 390 × 844 px (viewport logique d’un smartphone, rendu simulé en @3x)
+**Date :** 2 décembre 2026  
+**Résolutions des captures :** 390 × 844 px pour les quatre écrans mobiles (viewport logique d’un smartphone, rendu simulé en @3x) et 1287 × 800 px pour la vue « écran large »
 
 ---
 
@@ -16,7 +16,9 @@ New-Item -ItemType Directory -Force screenshots
 flutter test --update-goldens test/screenshots_test.dart
 ```
 
-Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532` pixels physiques avec `devicePixelRatio = 3.0`, soit un viewport logique de **390 × 844** pixels (format smartphone). Les goldens Flutter enregistrent le rendu en pixels logiques : les fichiers PNG livrés font donc 390 × 844 px et correspondent exactement à ce que l’utilisateur voit à l’écran.
+Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532` pixels physiques avec `devicePixelRatio = 3.0`, soit un viewport logique de **390 × 844** pixels (format smartphone). Les goldens Flutter enregistrent le rendu en pixels logiques : les fichiers PNG livrés font donc 390 × 844 px et correspondent exactement à ce que l’utilisateur voit à l’écran. Une cinquième capture utilise une fenêtre de **1287 × 800** pixels pour vérifier la disposition sur écran large.
+
+Les tests chargent les polices Roboto et Material Icons de Flutter (`test/test_fonts.dart`) afin que le texte des captures soit réellement lisible et non remplacé par la police de test.
 
 > Avantage : toute modification de l’UI peut être visualisée en régénérant les captures ; les images ne sont pas des maquettes externes mais le rendu réel de l’application.
 
@@ -30,6 +32,7 @@ Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532
 | `02_planning.png` | Planning | Saisie et suivi des tâches personnelles |
 | `03_profil.png` | Profil | Identité, préférences, services et thème |
 | `04_detail_evenement.png` | Détail événement | Informations complètes et actions externes |
+| `05_accueil_ecran_large.png` | Accueil (écran large) | Contenu centré, recherche/filtres alignés et événements en deux colonnes |
 
 ---
 
@@ -41,12 +44,18 @@ Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532
 
 - en-tête avec le logo local `Image.asset('assets/images/logo.png')` et le nom de l’application ;
 - bouton cœur avec badge du nombre de favoris, permettant de n’afficher que les événements favoris ;
-- bannière `Image.asset('assets/images/banner.png")` avec superposition `Stack` et dégradé ;
+- bannière `Image.asset('assets/images/banner.png')` avec superposition `Stack` et dégradé ;
 - champ de recherche `TextField` avec filtrage en temps réel sur le titre, le lieu et les tags ;
-- grille `GridView.count` de quatre raccourcis (site, bibliothèque, cantine, services) ouvrant des URL via `url_launcher` ;
+- grille `GridView` de quatre raccourcis (site, bibliothèque, cantine, services) ouvrant des URL via `url_launcher` ;
 - groupe de boutons radio `RadioGroup<EventCategory?>` pour filtrer par catégorie ;
 - liste défilante de cartes `EventCard` (image, pastille de catégorie, date, lieu, favori) ;
 - gestes : appui simple pour ouvrir le détail, double appui / appui long / balayage pour basculer le favori avec animation d’un cœur.
+
+### 3.1 Accueil sur écran large
+
+![Accueil sur écran large](../screenshots/05_accueil_ecran_large.png)
+
+Sur une fenêtre de bureau, le contenu est centré et limité à **1 000 px** : les lignes de texte restent lisibles et les cartes ne sont plus étirées sur toute la largeur. La recherche et les filtres partagent une même ligne, tandis que les événements passent automatiquement en **deux colonnes** grâce à `LayoutBuilder` et `SliverGrid`. Le même code conserve la disposition compacte sur téléphone : une seule colonne, recherche et filtres empilés.
 
 ---
 
@@ -78,7 +87,7 @@ Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532
 - interrupteur « Mode sombre » pilotant le `ThemeMode` global via `ValueNotifier` ;
 - boutons « Enregistrer » et « Réinitialiser » avec `SnackBar` ;
 - tuiles « Site officiel du campus » (`url_launcher`) et « Partager CampusBuddy » (`share_plus`) ;
-- mise en page responsive : une colonne sur mobile, deux colonnes sur écran large grâce à `LayoutBuilder`.
+- mise en page responsive : une colonne sur mobile, deux colonnes sur écran large grâce à `LayoutBuilder`, avec un contenu centré limité à 1 000 px.
 
 ---
 
@@ -102,7 +111,7 @@ Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532
 
 | Exigence | Preuve visuelle |
 |---|---|
-| Au moins trois écrans distincts | Quatre captures fournies |
+| Au moins trois écrans distincts | Cinq captures fournies |
 | `StatelessWidget` et `StatefulWidget` | Cartes et en-têtes statiques ; écrans et tuiles à état |
 | `Row`, `Column`, `Stack`, `Padding`, `Container` | Bannière, cartes, formulaire, profil |
 | `TextField`, radio, checkbox, boutons | Captures 1, 2 et 3 |
@@ -111,7 +120,7 @@ Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532
 | `ListView` / `GridView` | Liste d’événements, grille de raccourcis, liste de tâches |
 | Navigation et passage de données | Écran de détail ouvert depuis une carte, retour avec favori |
 | API plateforme | Boutons site, itinéraire, partage |
-| UI responsive | Profil adaptatif et grille compacte |
+| UI responsive | Accueil large en deux colonnes, profil adaptatif, contenu centré |
 
 ---
 
@@ -120,3 +129,5 @@ Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532
 Les captures représentent l’état initial déterministe fourni par `MockData` (six événements, quatre tâches, profil « Camille Martin »). Les interactions qui modifient l’état (ajout de tâche, changement de thème, favoris) sont vérifiées dans `test/widget_test.dart` et ne sont pas figées dans les captures afin de conserver un point de référence stable.
 
 La partie haute de l’écran d’accueil a été spécialement compactée pour ce format téléphone : barre de titre réduite, bannière de 124 px, recherche et raccourcis resserrés, filtres sur une seule ligne défilante. Deux cartes d’événements sont ainsi visibles dès l’ouverture, sans débordement de mise en page (`flutter test` sans exception de rendu).
+
+La capture `05_accueil_ecran_large.png` documente la correction de la disposition sur écran large : le contenu est centré, la recherche et les filtres sont regroupés, et la grille d’événements profite de l’espace disponible sans étirement excessif.

@@ -124,34 +124,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return SafeArea(
-      child: SingleChildScrollView(
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final bool wide = constraints.maxWidth >= 720;
-            final List<Widget> columns = <Widget>[
-              if (wide)
-                SizedBox(width: 320, child: _buildIdentityCard(theme))
-              else
-                _buildIdentityCard(theme),
-              if (wide) const SizedBox(width: 20),
-              if (wide)
-                Expanded(child: _buildForm(theme))
-              else
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: _buildForm(theme),
-                ),
-            ];
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              child: wide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: columns,
-                    )
-                  : Column(children: columns),
-            );
-          },
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: SingleChildScrollView(
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final bool wide = constraints.maxWidth >= 720;
+                final List<Widget> columns = <Widget>[
+                  if (wide)
+                    SizedBox(width: 320, child: _buildIdentityCard(theme))
+                  else
+                    _buildIdentityCard(theme),
+                  if (wide) const SizedBox(width: 20),
+                  if (wide)
+                    Expanded(child: _buildForm(theme))
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: _buildForm(theme),
+                    ),
+                ];
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: columns,
+                        )
+                      : Column(children: columns),
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

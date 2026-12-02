@@ -135,7 +135,7 @@ flowchart TB
 | ID | Fonction | Description |
 |---|---|---|
 | F-13 | Persistance | Sérialisation `toMap`/`fromMap` prête pour `shared_preferences` ou une API |
-| F-14 | Responsive | `LayoutBuilder` sur le profil et `GridView` adapté sur l’accueil |
+| F-14 | Responsive | `LayoutBuilder` sur le profil et l’accueil, contenu centré limité à 1 000 px, événements en deux colonnes sur écran large, `GridView` à hauteur fixe pour les raccourcis |
 
 ### 4.4 Modèles de données
 
@@ -252,7 +252,7 @@ flowchart LR
 - Données locales déterministes pour garantir des captures reproductibles.
 - Tests automatisés : navigation, navigation avec retour de données, ajout de tâche, captures golden.
 - Accessibilité : tooltips sur les icônes, libellés de champs, tailles tactiles Material, contraste du thème.
-- Responsive : `LayoutBuilder` (profil en une ou deux colonnes), `GridView`, `Wrap`, `SafeArea`.
+- Responsive : contenu centré limité à 1 000 px, accueil en une ou deux colonnes d’événements, profil en une ou deux colonnes, `LayoutBuilder`, `GridView`, `Wrap`, `SafeArea`.
 
 ---
 

@@ -89,68 +89,109 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Largeur maximale du contenu : évite les lignes trop longues et les
+  /// tuiles étirées lorsque l'application tourne sur un écran large.
+  static const double _maxContentWidth = 1000;
+
+  /// Seuil à partir duquel on passe en disposition « large ».
+  static const double _wideBreakpoint = 900;
+
+  Widget _buildEventCard(CampusEvent event) {
+    return EventCard(
+      event: event,
+      onOpen: () => _openDetail(event),
+      onToggleFavorite: () => _toggleFavorite(event),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final List<CampusEvent> events = _filteredEvents;
 
     return SafeArea(
-      child: CustomScrollView(
-        slivers: <Widget>[
-          SliverToBoxAdapter(child: _buildTopBar(theme)),
-          SliverToBoxAdapter(child: _buildBanner(theme)),
-          SliverToBoxAdapter(child: _buildSearch(theme)),
-          SliverToBoxAdapter(child: _buildQuickActions(theme)),
-          SliverToBoxAdapter(child: _buildFilters(theme)),
-          SliverToBoxAdapter(
-            child: SectionHeader(
-              title: 'Événements à venir',
-              subtitle:
-                  '${events.length} événement${events.length > 1 ? 's' : ''} trouvé${events.length > 1 ? 's' : ''}',
-              action: TextButton(
-                onPressed: () => setState(() {
-                  _searchController.clear();
-                  _category = null;
-                  _favoritesOnly = false;
-                }),
-                child: const Text('Réinitialiser'),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final bool wide = constraints.maxWidth >= _wideBreakpoint;
+          final double contentWidth = constraints.maxWidth > _maxContentWidth
+              ? _maxContentWidth
+              : constraints.maxWidth;
+
+          return Center(
+            child: SizedBox(
+              width: contentWidth,
+              child: CustomScrollView(
+                slivers: <Widget>[
+                  SliverToBoxAdapter(child: _buildTopBar(theme)),
+                  SliverToBoxAdapter(child: _buildBanner(theme, wide: wide)),
+                  SliverToBoxAdapter(
+                    child: _buildSearchAndFilters(theme, wide: wide),
+                  ),
+                  SliverToBoxAdapter(child: _buildQuickActions(theme)),
+                  SliverToBoxAdapter(
+                    child: SectionHeader(
+                      title: 'Événements à venir',
+                      subtitle:
+                          '${events.length} événement${events.length > 1 ? 's' : ''} trouvé${events.length > 1 ? 's' : ''}',
+                      action: TextButton(
+                        onPressed: () => setState(() {
+                          _searchController.clear();
+                          _category = null;
+                          _favoritesOnly = false;
+                        }),
+                        child: const Text('Réinitialiser'),
+                      ),
+                    ),
+                  ),
+                  if (events.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(Icons.search_off, size: 48),
+                              SizedBox(height: 12),
+                              Text(
+                                'Aucun événement ne correspond à votre recherche.',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (wide)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverGrid.builder(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisExtent: 156,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                            ),
+                        itemCount: events.length,
+                        itemBuilder: (BuildContext context, int index) =>
+                            _buildEventCard(events[index]),
+                      ),
+                    )
+                  else
+                    SliverList.builder(
+                      itemCount: events.length,
+                      itemBuilder: (BuildContext context, int index) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildEventCard(events[index]),
+                      ),
+                    ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 20)),
+                ],
               ),
             ),
-          ),
-          if (events.isEmpty)
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(Icons.search_off, size: 48),
-                      SizedBox(height: 12),
-                      Text('Aucun événement ne correspond à votre recherche.'),
-                    ],
-                  ),
-                ),
-              ),
-            )
-          else
-            SliverList.builder(
-              itemCount: events.length,
-              itemBuilder: (BuildContext context, int index) {
-                final CampusEvent event = events[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: EventCard(
-                    event: event,
-                    onOpen: () => _openDetail(event),
-                    onToggleFavorite: () => _toggleFavorite(event),
-                  ),
-                );
-              },
-            ),
-          const SliverToBoxAdapter(child: SizedBox(height: 20)),
-        ],
+          );
+        },
       ),
     );
   }
@@ -197,8 +238,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildBanner(ThemeData theme) {
-    const double bannerHeight = 124;
+  Widget _buildBanner(ThemeData theme, {required bool wide}) {
+    final double bannerHeight = wide ? 190 : 124;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: ClipRRect(
@@ -254,6 +295,25 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildSearchAndFilters(ThemeData theme, {required bool wide}) {
+    if (!wide) {
+      return Column(
+        children: <Widget>[_buildSearch(theme), _buildFilters(theme)],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Expanded(flex: 3, child: _buildSearch(theme)),
+          const SizedBox(width: 8),
+          Expanded(flex: 4, child: _buildFilters(theme)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSearch(ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -282,11 +342,14 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: SizedBox(
         height: 96,
-        child: GridView.count(
-          crossAxisCount: 4,
+        child: GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 0.95,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            mainAxisExtent: 96,
+            crossAxisSpacing: 8,
+          ),
           children: MockData.quickActions
               .map(
                 (action) => QuickActionCard(

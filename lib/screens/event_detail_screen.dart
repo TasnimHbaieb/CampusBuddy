@@ -177,119 +177,130 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    CategoryChip(category: event.category),
-                    const SizedBox(height: 12),
-                    Text(
-                      event.title,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _infoRow(Icons.event, formatLongDate(event.start), theme),
-                    const SizedBox(height: 10),
-                    _infoRow(Icons.place_outlined, event.location, theme),
-                    const SizedBox(height: 18),
-                    Text(
-                      'À propos',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      event.description,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      children: event.tags
-                          .map(
-                            (String tag) => Chip(
-                              label: Text(tag),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          )
-                          .toList(),
-                    ),
-                    const SizedBox(height: 20),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppTheme.radius),
-                      child: Stack(
-                        children: <Widget>[
-                          Image.asset(
-                            'assets/images/campus_map.png',
-                            width: double.infinity,
-                            height: 140,
-                            fit: BoxFit.cover,
-                          ),
-                          Positioned(
-                            left: 12,
-                            bottom: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surface.withValues(
-                                  alpha: 0.9,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                event.location,
-                                style: theme.textTheme.labelSmall,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _openSite,
-                        icon: const Icon(Icons.open_in_new),
-                        label: const Text('Ouvrir le site de l’événement'),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 840),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _openMap,
-                            icon: const Icon(Icons.directions),
-                            label: const Text('Itinéraire'),
+                        CategoryChip(category: event.category),
+                        const SizedBox(height: 12),
+                        Text(
+                          event.title,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
+                        const SizedBox(height: 16),
+                        _infoRow(
+                          Icons.event,
+                          formatLongDate(event.start),
+                          theme,
+                        ),
+                        const SizedBox(height: 10),
+                        _infoRow(Icons.place_outlined, event.location, theme),
+                        const SizedBox(height: 18),
+                        Text(
+                          'À propos',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          event.description,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 8,
+                          children: event.tags
+                              .map(
+                                (String tag) => Chip(
+                                  label: Text(tag),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              )
+                              .toList(),
+                        ),
+                        const SizedBox(height: 20),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppTheme.radius),
+                          child: Stack(
+                            children: <Widget>[
+                              Image.asset(
+                                'assets/images/campus_map.png',
+                                width: double.infinity,
+                                height: 140,
+                                fit: BoxFit.cover,
+                              ),
+                              Positioned(
+                                left: 12,
+                                bottom: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.surface.withValues(
+                                      alpha: 0.9,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    event.location,
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: _openSite,
+                            icon: const Icon(Icons.open_in_new),
+                            label: const Text('Ouvrir le site de l’événement'),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _openMap,
+                                icon: const Icon(Icons.directions),
+                                label: const Text('Itinéraire'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextButton.icon(
+                                onPressed: _share,
+                                icon: const Icon(Icons.share),
+                                label: const Text('Partager'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Center(
                           child: TextButton.icon(
-                            onPressed: _share,
-                            icon: const Icon(Icons.share),
-                            label: const Text('Partager'),
+                            onPressed: _goBack,
+                            icon: const Icon(Icons.arrow_back),
+                            label: const Text('Retour à l’accueil'),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 18),
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: _goBack,
-                        icon: const Icon(Icons.arrow_back),
-                        label: const Text('Retour à l’accueil'),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],

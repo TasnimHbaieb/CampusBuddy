@@ -14,7 +14,7 @@ Regrouper dans une seule application les informations et les actions utiles à l
 - **Profil** : formulaire, niveaux radio, centres d’intérêt, mode sombre global, liens et partage.
 - **Gestes** : appui simple, double appui, appui long, balayage horizontal avec retour haptique et animations.
 - **Thème** : Material 3 clair / sombre piloté par un `ValueNotifier` partagé.
-- **Responsive** : `LayoutBuilder`, `GridView`, `Wrap`, `SafeArea`.
+- **Responsive** : contenu centré (largeur maximale de 1 000 px), événements en deux colonnes sur écran large, `LayoutBuilder`, `GridView`, `Wrap`, `SafeArea`.
 
 ## 📁 Structure du code
 

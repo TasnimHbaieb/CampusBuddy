@@ -3,9 +3,14 @@ import 'package:campus_buddy/widgets/event_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_fonts.dart';
+
 /// Génère les captures d'écran de documentation avec :
 ///   flutter test --update-goldens test/screenshots_test.dart
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadTestFonts);
+
   Future<void> prepare(WidgetTester tester) async {
     // 390 x 844 pixels logiques, soit un smartphone standard en @3x.
     tester.view.physicalSize = const Size(1170, 2532);
@@ -52,6 +57,20 @@ void main() {
     await expectLater(
       find.byType(Scaffold).last,
       matchesGoldenFile('../screenshots/04_detail_evenement.png'),
+    );
+  });
+
+  testWidgets('Capture - Accueil sur écran large', (WidgetTester tester) async {
+    // Fenêtre de bureau : le contenu doit rester centré et passer en deux
+    // colonnes au lieu de s'étirer sur toute la largeur.
+    tester.view.physicalSize = const Size(1287, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const CampusBuddyApp());
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(Scaffold).first,
+      matchesGoldenFile('../screenshots/05_accueil_ecran_large.png'),
     );
   });
 }
