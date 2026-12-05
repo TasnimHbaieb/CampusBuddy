@@ -4,6 +4,7 @@ import 'package:campus_buddy/models/campus_event.dart';
 import 'package:campus_buddy/services/platform_services.dart';
 import 'package:campus_buddy/theme/app_theme.dart';
 import 'package:campus_buddy/utils/format.dart';
+import 'package:campus_buddy/widgets/app_snack_bar.dart';
 import 'package:campus_buddy/widgets/category_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,9 +12,16 @@ import 'package:flutter/services.dart';
 /// Détail d'un événement. Reçoit le modèle complexe via son constructeur et
 /// retourne une copie mise à jour lors du retour (Navigator.pop).
 class EventDetailScreen extends StatefulWidget {
-  const EventDetailScreen({required this.event, super.key});
+  const EventDetailScreen({
+    required this.event,
+    this.canFavorite = false,
+    super.key,
+  });
 
   final CampusEvent event;
+
+  /// Calculé par la couche de navigation à partir de [PermissionService].
+  final bool canFavorite;
 
   @override
   State<EventDetailScreen> createState() => _EventDetailScreenState();
@@ -42,6 +50,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   void _goBack() => Navigator.of(context).pop(_updatedEvent);
 
   void _toggleFavorite() {
+    if (!widget.canFavorite) return;
     HapticFeedback.lightImpact();
     setState(() {
       _isFavorite = !_isFavorite;
@@ -112,16 +121,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               Stack(
                 children: <Widget>[
                   GestureDetector(
-                    onDoubleTap: _toggleFavorite,
-                    onLongPress: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
+                    onDoubleTap: widget.canFavorite ? _toggleFavorite : null,
+                    onLongPress: widget.canFavorite
+                        ? () => showAppSnackBar(
+                            context,
                             'Appui long : double appui pour ajouter aux favoris',
-                          ),
-                        ),
-                      );
-                    },
+                          )
+                        : null,
                     child: Image.asset(
                       event.imageAsset,
                       width: double.infinity,
@@ -143,38 +149,42 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                     ),
                   ),
-                  Positioned(
-                    top: 14,
-                    right: 14,
-                    child: CircleAvatar(
-                      backgroundColor: theme.colorScheme.surface.withValues(
-                        alpha: 0.92,
-                      ),
-                      child: IconButton(
-                        icon: Icon(
-                          _isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: _isFavorite ? Colors.red : null,
+                  if (widget.canFavorite)
+                    Positioned(
+                      top: 14,
+                      right: 14,
+                      child: CircleAvatar(
+                        backgroundColor: theme.colorScheme.surface.withValues(
+                          alpha: 0.92,
                         ),
-                        tooltip: 'Ajouter aux favoris',
-                        onPressed: _toggleFavorite,
+                        child: IconButton(
+                          icon: Icon(
+                            _isFavorite
+                                ? Icons.favorite
+                                : Icons.favorite_border,
+                            color: _isFavorite ? Colors.red : null,
+                          ),
+                          tooltip: 'Ajouter aux favoris',
+                          onPressed: _toggleFavorite,
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        opacity: _showHeart ? 1 : 0,
-                        duration: const Duration(milliseconds: 160),
-                        child: Center(
-                          child: Icon(
-                            Icons.favorite,
-                            size: 90,
-                            color: Colors.red.withValues(alpha: 0.85),
+                  if (widget.canFavorite)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: _showHeart ? 1 : 0,
+                          duration: const Duration(milliseconds: 160),
+                          child: Center(
+                            child: Icon(
+                              Icons.favorite,
+                              size: 90,
+                              color: Colors.red.withValues(alpha: 0.85),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
               Center(

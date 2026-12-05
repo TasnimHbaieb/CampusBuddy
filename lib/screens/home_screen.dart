@@ -2,8 +2,14 @@ import 'package:campus_buddy/data/mock_data.dart';
 import 'package:campus_buddy/models/campus_event.dart';
 import 'package:campus_buddy/models/event_category.dart';
 import 'package:campus_buddy/routes.dart';
+import 'package:campus_buddy/services/permission_service.dart';
 import 'package:campus_buddy/services/platform_services.dart';
+import 'package:campus_buddy/state/campus_data_controller.dart';
+import 'package:campus_buddy/state/campus_data_scope.dart';
 import 'package:campus_buddy/theme/app_theme.dart';
+import 'package:campus_buddy/utils/format.dart';
+import 'package:campus_buddy/widgets/app_snack_bar.dart';
+import 'package:campus_buddy/widgets/empty_state.dart';
 import 'package:campus_buddy/widgets/event_card.dart';
 import 'package:campus_buddy/widgets/quick_action_card.dart';
 import 'package:campus_buddy/widgets/section_header.dart';
@@ -11,7 +17,10 @@ import 'package:flutter/material.dart';
 
 /// Écran d'accueil : recherche, filtres, raccourcis et liste d'événements.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({this.onOpenAssistant, super.key});
+
+  /// Ouvre l'onglet assistant depuis la coque principale.
+  final VoidCallback? onOpenAssistant;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -19,7 +28,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
-  List<CampusEvent> _events = List<CampusEvent>.of(MockData.events);
   EventCategory? _category;
   bool _favoritesOnly = false;
 
@@ -29,43 +37,57 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  List<CampusEvent> get _filteredEvents {
+  List<CampusEvent> _filteredEvents(List<CampusEvent> events) {
     final String query = _searchController.text.trim().toLowerCase();
-    return _events.where((CampusEvent event) {
-      final bool matchesQuery =
-          query.isEmpty ||
-          event.title.toLowerCase().contains(query) ||
-          event.location.toLowerCase().contains(query) ||
-          event.tags.any((String tag) => tag.toLowerCase().contains(query));
-      final bool matchesCategory =
-          _category == null || event.category == _category;
-      final bool matchesFavorite = !_favoritesOnly || event.isFavorite;
-      return matchesQuery && matchesCategory && matchesFavorite;
-    }).toList();
+    return events.where((CampusEvent event) {
+        final bool matchesQuery =
+            query.isEmpty ||
+            event.title.toLowerCase().contains(query) ||
+            event.location.toLowerCase().contains(query) ||
+            event.tags.any((String tag) => tag.toLowerCase().contains(query));
+        final bool matchesCategory =
+            _category == null || event.category == _category;
+        final bool matchesFavorite = !_favoritesOnly || event.isFavorite;
+        return matchesQuery && matchesCategory && matchesFavorite;
+      }).toList()
+      ..sort((CampusEvent a, CampusEvent b) => a.start.compareTo(b.start));
   }
 
-  void _replaceEvent(CampusEvent updated) {
-    if (!mounted) return;
+  bool get _hasActiveFilters =>
+      _searchController.text.trim().isNotEmpty ||
+      _category != null ||
+      _favoritesOnly;
+
+  int _countFor(List<CampusEvent> events, EventCategory? category) =>
+      category == null
+      ? events.length
+      : events.where((CampusEvent e) => e.category == category).length;
+
+  String _programSummary(List<CampusEvent> events) {
+    if (events.isEmpty) return 'Aucun événement programmé';
+    final List<DateTime> dates = events.map((CampusEvent e) => e.start).toList()
+      ..sort();
+    return '${events.length} événements · du ${formatDayMonth(dates.first)} au ${formatDayMonth(dates.last)}';
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
     setState(() {
-      _events = _events
-          .map((CampusEvent e) => e.id == updated.id ? updated : e)
-          .toList();
+      _category = null;
+      _favoritesOnly = false;
     });
   }
 
+  void _showSnackBar(String message) => showAppSnackBar(context, message);
+
   void _toggleFavorite(CampusEvent event) {
     final CampusEvent updated = event.copyWith(isFavorite: !event.isFavorite);
-    _replaceEvent(updated);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          updated.isFavorite
-              ? '« ${updated.title} » ajouté aux favoris'
-              : '« ${updated.title} » retiré des favoris',
-        ),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
+    CampusDataScope.of(context)
+        .setEventFavorite(updated.id, updated.isFavorite);
+    _showSnackBar(
+      updated.isFavorite
+          ? '« ${updated.title} » ajouté aux favoris'
+          : '« ${updated.title} » retiré des favoris',
     );
   }
 
@@ -75,7 +97,20 @@ class _HomeScreenState extends State<HomeScreen> {
       Routes.eventDetail,
       arguments: event,
     );
-    if (result is CampusEvent) _replaceEvent(result);
+    if (!mounted) return;
+    if (result is CampusEvent) {
+      CampusDataScope.of(context)
+          .setEventFavorite(result.id, result.isFavorite);
+    }
+  }
+
+  void _openAssistant() {
+    final VoidCallback? callback = widget.onOpenAssistant;
+    if (callback != null) {
+      callback();
+      return;
+    }
+    Navigator.pushNamed(context, Routes.aiAssistant);
   }
 
   Future<void> _openAction(String url) async {
@@ -96,9 +131,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Seuil à partir duquel on passe en disposition « large ».
   static const double _wideBreakpoint = 900;
 
-  Widget _buildEventCard(CampusEvent event) {
+  Widget _buildEventCard(CampusEvent event, {required bool canFavorite}) {
     return EventCard(
       event: event,
+      canFavorite: canFavorite,
       onOpen: () => _openDetail(event),
       onToggleFavorite: () => _toggleFavorite(event),
     );
@@ -107,7 +143,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final List<CampusEvent> events = _filteredEvents;
+    final CampusDataController dataScope = CampusDataScope.of(context);
+    final List<CampusEvent> allEvents = dataScope.visibleEvents;
+    final List<CampusEvent> events = _filteredEvents(allEvents);
+    final bool canFavorite = PermissionService.canFavoriteEvents(
+      dataScope.currentUser,
+    );
 
     return SafeArea(
       child: LayoutBuilder(
@@ -122,43 +163,48 @@ class _HomeScreenState extends State<HomeScreen> {
               width: contentWidth,
               child: CustomScrollView(
                 slivers: <Widget>[
-                  SliverToBoxAdapter(child: _buildTopBar(theme)),
-                  SliverToBoxAdapter(child: _buildBanner(theme, wide: wide)),
                   SliverToBoxAdapter(
-                    child: _buildSearchAndFilters(theme, wide: wide),
+                    child: _buildTopBar(
+                      theme,
+                      allEvents,
+                      canFavorite: canFavorite,
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: _buildBanner(theme, wide: wide, events: allEvents),
+                  ),
+                  SliverToBoxAdapter(child: _buildAiEntry(theme)),
+                  SliverToBoxAdapter(
+                    child: _buildSearchAndFilters(
+                      theme,
+                      wide: wide,
+                      events: allEvents,
+                    ),
                   ),
                   SliverToBoxAdapter(child: _buildQuickActions(theme)),
                   SliverToBoxAdapter(
                     child: SectionHeader(
                       title: 'Événements à venir',
-                      subtitle:
-                          '${events.length} événement${events.length > 1 ? 's' : ''} trouvé${events.length > 1 ? 's' : ''}',
+                      subtitle: events.isEmpty
+                          ? 'Aucun événement trouvé'
+                          : '${events.length} événement${events.length > 1 ? 's' : ''} trouvé${events.length > 1 ? 's' : ''}',
                       action: TextButton(
-                        onPressed: () => setState(() {
-                          _searchController.clear();
-                          _category = null;
-                          _favoritesOnly = false;
-                        }),
+                        onPressed: _hasActiveFilters ? _resetFilters : null,
                         child: const Text('Réinitialiser'),
                       ),
                     ),
                   ),
                   if (events.isEmpty)
-                    const SliverFillRemaining(
+                    SliverFillRemaining(
                       hasScrollBody: false,
-                      child: Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Icon(Icons.search_off, size: 48),
-                              SizedBox(height: 12),
-                              Text(
-                                'Aucun événement ne correspond à votre recherche.',
-                              ),
-                            ],
-                          ),
+                      child: EmptyState(
+                        icon: Icons.event_busy_outlined,
+                        title: 'Aucun événement trouvé',
+                        message: 'Essayez un autre mot-clé, une autre catégorie ou affichez à nouveau tous les événements.',
+                        action: OutlinedButton.icon(
+                          onPressed: _resetFilters,
+                          icon: const Icon(Icons.filter_alt_off_outlined),
+                          label: const Text('Réinitialiser les filtres'),
                         ),
                       ),
                     )
@@ -175,7 +221,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                         itemCount: events.length,
                         itemBuilder: (BuildContext context, int index) =>
-                            _buildEventCard(events[index]),
+                            _buildEventCard(
+                              events[index],
+                              canFavorite: canFavorite,
+                            ),
                       ),
                     )
                   else
@@ -183,7 +232,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemCount: events.length,
                       itemBuilder: (BuildContext context, int index) => Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _buildEventCard(events[index]),
+                        child: _buildEventCard(
+                          events[index],
+                          canFavorite: canFavorite,
+                        ),
                       ),
                     ),
                   const SliverToBoxAdapter(child: SizedBox(height: 20)),
@@ -196,8 +248,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildTopBar(ThemeData theme) {
-    final int favorites = _events.where((CampusEvent e) => e.isFavorite).length;
+  Widget _buildTopBar(
+    ThemeData theme,
+    List<CampusEvent> events, {
+    required bool canFavorite,
+  }) {
+    final int favorites = events.where((CampusEvent e) => e.isFavorite).length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
       child: Row(
@@ -222,23 +278,35 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Afficher mes favoris',
-            icon: Badge(
-              isLabelVisible: favorites > 0,
-              label: Text('$favorites'),
-              child: Icon(
-                _favoritesOnly ? Icons.favorite : Icons.favorite_border,
-                color: _favoritesOnly ? Colors.red : null,
-              ),
-            ),
-            onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
+            tooltip: 'Ouvrir CampusBuddy AI',
+            onPressed: _openAssistant,
+            icon: const Icon(Icons.auto_awesome_outlined),
           ),
+          if (canFavorite)
+            IconButton(
+              tooltip: _favoritesOnly
+                  ? 'Afficher tous les événements'
+                  : 'Afficher mes favoris',
+              icon: Badge(
+                isLabelVisible: favorites > 0,
+                label: Text('$favorites'),
+                child: Icon(
+                  _favoritesOnly ? Icons.favorite : Icons.favorite_border,
+                  color: _favoritesOnly ? Colors.red : null,
+                ),
+              ),
+              onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildBanner(ThemeData theme, {required bool wide}) {
+  Widget _buildBanner(
+    ThemeData theme, {
+    required bool wide,
+    required List<CampusEvent> events,
+  }) {
     final double bannerHeight = wide ? 190 : 124;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -281,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${MockData.events.length} événements · 3 jours à venir',
+                    _programSummary(events),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: Colors.white70,
                     ),
@@ -295,10 +363,82 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSearchAndFilters(ThemeData theme, {required bool wide}) {
+  Widget _buildAiEntry(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+      child: Material(
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(AppTheme.radius),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: <Color>[
+                theme.colorScheme.primaryContainer,
+                theme.colorScheme.tertiaryContainer,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: InkWell(
+            onTap: _openAssistant,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+              child: Row(
+                children: <Widget>[
+                  CircleAvatar(
+                    radius: 21,
+                    backgroundColor: theme.colorScheme.primary,
+                    child: Icon(
+                      Icons.auto_awesome,
+                      color: theme.colorScheme.onPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'CampusBuddy AI',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                        Text(
+                          'Événements, planning et services : posez votre question.',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onPrimaryContainer
+                                .withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchAndFilters(
+    ThemeData theme, {
+    required bool wide,
+    required List<CampusEvent> events,
+  }) {
     if (!wide) {
       return Column(
-        children: <Widget>[_buildSearch(theme), _buildFilters(theme)],
+        children: <Widget>[_buildSearch(theme), _buildFilters(theme, events)],
       );
     }
     return Padding(
@@ -308,7 +448,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: <Widget>[
           Expanded(flex: 3, child: _buildSearch(theme)),
           const SizedBox(width: 8),
-          Expanded(flex: 4, child: _buildFilters(theme)),
+          Expanded(flex: 4, child: _buildFilters(theme, events)),
         ],
       ),
     );
@@ -319,13 +459,16 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: TextField(
         controller: _searchController,
+        textInputAction: TextInputAction.search,
         onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => FocusScope.of(context).unfocus(),
         decoration: InputDecoration(
           hintText: 'Rechercher un événement, un lieu…',
           prefixIcon: const Icon(Icons.search),
           suffixIcon: _searchController.text.isEmpty
               ? null
               : IconButton(
+                  tooltip: 'Effacer la recherche',
                   icon: const Icon(Icons.close),
                   onPressed: () {
                     _searchController.clear();
@@ -363,38 +506,72 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildFilters(ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-      child: RadioGroup<EventCategory?>(
-        groupValue: _category,
-        onChanged: (EventCategory? selected) =>
-            setState(() => _category = selected),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              _filterOption(null, 'Tous', theme),
-              for (final EventCategory category in EventCategory.values)
-                _filterOption(category, category.label, theme),
-            ],
+  Widget _buildFilters(ThemeData theme, List<CampusEvent> events) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+      child: Row(
+        children: <Widget>[
+          _filterChip(
+            value: null,
+            label: 'Tous',
+            icon: Icons.grid_view_rounded,
+            theme: theme,
+            events: events,
           ),
-        ),
+          for (final EventCategory category in EventCategory.values)
+            _filterChip(
+              value: category,
+              label: category.label,
+              icon: category.icon,
+              theme: theme,
+              events: events,
+            ),
+        ],
       ),
     );
   }
 
-  Widget _filterOption(EventCategory? value, String label, ThemeData theme) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Radio<EventCategory?>(
-          value: value,
-          visualDensity: VisualDensity.compact,
+  Widget _filterChip({
+    required EventCategory? value,
+    required String label,
+    required IconData icon,
+    required ThemeData theme,
+    required List<CampusEvent> events,
+  }) {
+    final bool selected = _category == value;
+    final bool dark = theme.brightness == Brightness.dark;
+    final Color tint = value?.color ?? theme.colorScheme.primary;
+    final Color foreground = dark
+        ? Color.lerp(tint, Colors.white, 0.42)!
+        : tint;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        selected: selected,
+        showCheckmark: false,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        avatar: Icon(
+          icon,
+          size: 18,
+          color: selected ? theme.colorScheme.onSecondaryContainer : foreground,
         ),
-        Text(label, style: theme.textTheme.labelMedium),
-      ],
+        label: Text('$label · ${_countFor(events, value)}'),
+        labelStyle: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: selected ? theme.colorScheme.onSecondaryContainer : null,
+        ),
+        selectedColor: theme.colorScheme.secondaryContainer,
+        backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        side: BorderSide(
+          color: selected
+              ? Colors.transparent
+              : theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+        onSelected: (bool isSelected) {
+          setState(() => _category = isSelected ? value : null);
+        },
+      ),
     );
   }
 }

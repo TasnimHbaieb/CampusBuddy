@@ -4,17 +4,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Tuile de planning : checkbox, double appui et balayage pour supprimer.
+///
+/// Les autorisations sont calculées en amont par `PermissionService` et
+/// transmises sous forme de booléens : la tuile ne teste jamais le rôle.
 class TaskTile extends StatefulWidget {
   const TaskTile({
     required this.task,
+    required this.isDone,
     required this.onToggle,
+    required this.onEdit,
     required this.onDelete,
+    this.canToggle = true,
+    this.canEdit = true,
+    this.canDelete = true,
     super.key,
   });
 
   final StudyTask task;
+  final bool isDone;
   final ValueChanged<bool> onToggle;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final bool canToggle;
+  final bool canEdit;
+  final bool canDelete;
 
   @override
   State<TaskTile> createState() => _TaskTileState();
@@ -23,13 +36,22 @@ class TaskTile extends StatefulWidget {
 class _TaskTileState extends State<TaskTile> {
   double _offset = 0;
 
-  Color get _priorityColor => switch (widget.task.priority) {
-    TaskPriority.low => Colors.green,
-    TaskPriority.medium => Colors.orange,
-    TaskPriority.urgent => Colors.red,
-  };
+  Color _priorityColor(ThemeData theme) {
+    final Color base = switch (widget.task.priority) {
+      TaskPriority.low => Colors.green,
+      TaskPriority.medium => Colors.orange,
+      TaskPriority.urgent => Colors.red,
+    };
+    return theme.brightness == Brightness.dark
+        ? Color.lerp(base, Colors.white, 0.35)!
+        : base;
+  }
 
   void _finishDrag(DragEndDetails details) {
+    if (!widget.canDelete) {
+      setState(() => _offset = 0);
+      return;
+    }
     final double? velocity = details.primaryVelocity;
     if (_offset < -72 || (velocity != null && velocity < -220)) {
       HapticFeedback.mediumImpact();
@@ -43,37 +65,32 @@ class _TaskTileState extends State<TaskTile> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final StudyTask task = widget.task;
+    final bool isDone = widget.isDone;
 
     return GestureDetector(
       onHorizontalDragUpdate: (DragUpdateDetails details) {
+        if (!widget.canDelete) return;
         setState(
           () => _offset = (_offset + details.delta.dx).clamp(-140.0, 0.0),
         );
       },
       onHorizontalDragEnd: _finishDrag,
-      onDoubleTap: () => widget.onToggle(!task.isDone),
-      onLongPress: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${task.title} · ${task.course}'),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      },
+      onDoubleTap: widget.canToggle ? () => widget.onToggle(!isDone) : null,
+      onLongPress: widget.canEdit ? widget.onEdit : null,
       child: Stack(
         children: <Widget>[
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(18),
+          if (widget.canDelete)
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.red.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 20),
+                child: const Icon(Icons.delete_outline, color: Colors.red),
               ),
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 20),
-              child: const Icon(Icons.delete_outline, color: Colors.red),
             ),
-          ),
           AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             transform: Matrix4.translationValues(_offset, 0, 0),
@@ -87,9 +104,10 @@ class _TaskTileState extends State<TaskTile> {
                 child: Row(
                   children: <Widget>[
                     Checkbox(
-                      value: task.isDone,
-                      onChanged: (bool? value) =>
-                          widget.onToggle(value ?? false),
+                      value: isDone,
+                      onChanged: widget.canToggle
+                          ? (bool? value) => widget.onToggle(value ?? false)
+                          : null,
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -101,12 +119,10 @@ class _TaskTileState extends State<TaskTile> {
                             maxLines: 2,
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w700,
-                              decoration: task.isDone
+                              decoration: isDone
                                   ? TextDecoration.lineThrough
                                   : null,
-                              color: task.isDone
-                                  ? theme.colorScheme.outline
-                                  : null,
+                              color: isDone ? theme.colorScheme.outline : null,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -114,6 +130,64 @@ class _TaskTileState extends State<TaskTile> {
                             '${task.course} · ${formatDueDate(task.due)}',
                             style: theme.textTheme.bodySmall,
                           ),
+                          if (task.description.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                task.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                          if (task.isPublished)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Wrap(
+                                spacing: 6,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: <Widget>[
+                                  _badge(
+                                    theme,
+                                    icon: task.groupId == null
+                                        ? Icons.school_outlined
+                                        : Icons.groups_outlined,
+                                    label:
+                                        task.groupLabel ??
+                                        task.classLabel ??
+                                        'Classe',
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                  _badge(
+                                    theme,
+                                    icon: Icons.campaign_outlined,
+                                    label: 'Publié par l’enseignant',
+                                    color: theme.colorScheme.tertiary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (task.isAiPlanned)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Row(
+                                children: <Widget>[
+                                  Icon(
+                                    Icons.auto_awesome,
+                                    size: 12,
+                                    color: theme.colorScheme.tertiary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Créneau proposé par l’IA',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.tertiary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -122,7 +196,7 @@ class _TaskTileState extends State<TaskTile> {
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: _priorityColor,
+                        color: _priorityColor(theme),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -130,12 +204,53 @@ class _TaskTileState extends State<TaskTile> {
                     Text(
                       task.priority.label,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: _priorityColor,
+                        color: _priorityColor(theme),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (widget.canEdit)
+                      IconButton(
+                        tooltip: 'Modifier la tâche',
+                        onPressed: widget.onEdit,
+                        icon: const Icon(Icons.edit_outlined, size: 19),
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                      ),
                   ],
                 ),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(
+    ThemeData theme, {
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 11, color: color),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

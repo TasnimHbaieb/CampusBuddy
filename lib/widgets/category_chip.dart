@@ -10,14 +10,19 @@ class CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = category.color;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    // En thème sombre, les couleurs saturées manquent de contraste sur le
+    // fond de carte : on les éclaircit tout en gardant l'identité visuelle.
+    final Color color = dark
+        ? Color.lerp(category.color, Colors.white, 0.42)!
+        : category.color;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 8 : 12,
         vertical: compact ? 4 : 6,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
+        color: color.withValues(alpha: dark ? 0.18 : 0.14),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

@@ -23,21 +23,26 @@ const List<String> _weekDays = <String>[
   'dim.',
 ];
 
+/// Heure au format `HHhMM`, sans dépendance d'initialisation de locale.
+String _time(DateTime date) =>
+    '${date.hour.toString().padLeft(2, '0')}h'
+    '${date.minute.toString().padLeft(2, '0')}';
+
 /// Formatage français court, sans dépendance d'initialisation de locale.
 String formatShortDate(DateTime date) {
   final String day = _weekDays[date.weekday - 1];
-  final String hour = date.hour.toString().padLeft(2, '0');
-  final String minute = date.minute.toString().padLeft(2, '0');
-  return '$day ${date.day} ${_months[date.month - 1]} · ${hour}h$minute';
+  return '$day ${date.day} ${_months[date.month - 1]} · ${_time(date)}';
 }
 
 String formatLongDate(DateTime date) {
   final String day = _weekDays[date.weekday - 1];
-  final String hour = date.hour.toString().padLeft(2, '0');
-  final String minute = date.minute.toString().padLeft(2, '0');
-  return '${day[0].toUpperCase()}${day.substring(1)} ${date.day} ${_months[date.month - 1]} ${date.year} à ${hour}h$minute';
+  return '${day[0].toUpperCase()}${day.substring(1)} ${date.day} '
+      '${_months[date.month - 1]} ${date.year} à ${_time(date)}';
 }
 
-String formatDueDate(DateTime date) {
-  return '${date.day} ${_months[date.month - 1]} · ${date.hour.toString().padLeft(2, '0')}h${date.minute.toString().padLeft(2, '0')}';
-}
+String formatDueDate(DateTime date) =>
+    '${date.day} ${_months[date.month - 1]} · ${_time(date)}';
+
+/// Date courte sans heure, utilisée dans les résumés (bannière, échéances).
+String formatDayMonth(DateTime date) =>
+    '${date.day} ${_months[date.month - 1]}';

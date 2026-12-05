@@ -2,8 +2,8 @@
 
 **Application :** CampusBuddy  
 **Version :** 1.0.0+1  
-**Date :** 2 décembre 2026  
-**Résolutions des captures :** 390 × 844 px pour les quatre écrans mobiles (viewport logique d’un smartphone, rendu simulé en @3x) et 1287 × 800 px pour la vue « écran large »
+**Date :** 3 décembre 2026  
+**Résolutions des captures :** 390 × 844 px pour les écrans mobiles (viewport logique d’un smartphone, rendu simulé en @3x) et 1287 × 800 px pour les vues « écran large »
 
 ---
 
@@ -16,9 +16,9 @@ New-Item -ItemType Directory -Force screenshots
 flutter test --update-goldens test/screenshots_test.dart
 ```
 
-Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532` pixels physiques avec `devicePixelRatio = 3.0`, soit un viewport logique de **390 × 844** pixels (format smartphone). Les goldens Flutter enregistrent le rendu en pixels logiques : les fichiers PNG livrés font donc 390 × 844 px et correspondent exactement à ce que l’utilisateur voit à l’écran. Une cinquième capture utilise une fenêtre de **1287 × 800** pixels pour vérifier la disposition sur écran large.
+Le fichier `test/screenshots_test.dart` fixe la surface de test à `1170 × 2532` pixels physiques avec `devicePixelRatio = 3.0`, soit un viewport logique de **390 × 844** pixels (format smartphone). Les goldens Flutter enregistrent le rendu en pixels logiques : les fichiers PNG livrés font donc 390 × 844 px et correspondent exactement à ce que l’utilisateur voit à l’écran. Deux captures utilisent une fenêtre de **1287 × 800** pixels pour vérifier la disposition sur écran large.
 
-Les tests chargent les polices Roboto et Material Icons de Flutter (`test/test_fonts.dart`) afin que le texte des captures soit réellement lisible et non remplacé par la police de test.
+Les tests chargent les polices Roboto et Material Icons de Flutter (`test/test_fonts.dart`) afin que le texte des captures soit réellement lisible et non remplacé par la police de test. L’horloge de l’assistant est injectée à `2 décembre 2026 10:00` dans les captures, afin que les heures affichées dans les bulles soient reproductibles d’une exécution à l’autre. Les captures démarrent avec le compte étudiant `chaimaabessi@etudiant.univ.fr` connecté, via `CampusBuddyApp(initialUser: ...)`.
 
 > Avantage : toute modification de l’UI peut être visualisée en régénérant les captures ; les images ne sont pas des maquettes externes mais le rendu réel de l’application.
 
@@ -29,10 +29,13 @@ Les tests chargent les polices Roboto et Material Icons de Flutter (`test/test_f
 | Fichier | Écran | Rôle principal |
 |---|---|---|
 | `01_accueil.png` | Accueil | Découverte, recherche, filtres et favoris |
-| `02_planning.png` | Planning | Saisie et suivi des tâches personnelles |
+| `02_planning.png` | Planning | Saisie des tâches personnelles, publications du groupe et progression |
 | `03_profil.png` | Profil | Identité, préférences, services et thème |
 | `04_detail_evenement.png` | Détail événement | Informations complètes et actions externes |
 | `05_accueil_ecran_large.png` | Accueil (écran large) | Contenu centré, recherche/filtres alignés et événements en deux colonnes |
+| `06_assistant_ia.png` | Assistant IA | Message d’accueil, contexte réel et suggestions |
+| `07_assistant_reponse.png` | Assistant IA | Recherche culturelle et résultat ouvrant le détail |
+| `08_assistant_ecran_large.png` | Assistant IA (écran large) | Conversation centrée et lisible sur grand écran |
 
 ---
 
@@ -65,12 +68,13 @@ Sur une fenêtre de bureau, le contenu est centré et limité à **1 000 px** : 
 
 **Fonctionnalités visibles :**
 
-- en-tête avec compteur de tâches restantes ;
-- formulaire composé de deux `TextField` (intitulé et matière) ;
+- en-tête avec compteur de tâches restantes et barre de progression ;
+- formulaire composé de deux `TextField` (intitulé et matière), d’une échéance et d’une priorité ;
 - sélection de priorité avec `RadioGroup<TaskPriority>` (Faible / Moyenne / Urgente) ;
 - bouton `ElevatedButton.icon` « Ajouter au planning » ;
-- liste `ListView.builder` de `TaskTile` avec `Checkbox`, date d’échéance et pastille de priorité ;
-- interactions : `Checkbox.onChanged` pour terminer une tâche, double appui pour basculer l’état, balayage horizontal pour supprimer, appui long pour afficher un `SnackBar` d’information.
+- liste `CustomScrollView` / `SliverList` de `TaskTile` avec `Checkbox`, date d’échéance, matière, priorité et badge de publication ;
+- tâches personnelles de l’étudiant et publications destinées à son groupe (Groupe A) ; l’état coché d’une publication est propre à chaque étudiant ;
+- interactions : `Checkbox.onChanged` pour terminer une tâche, double appui pour basculer l’état, balayage horizontal pour supprimer une tâche personnelle, appui long pour ouvrir l’éditeur.
 
 ---
 
@@ -107,26 +111,49 @@ Sur une fenêtre de bureau, le contenu est centré et limité à **1 000 px** : 
 
 ---
 
-## 7. Conformité avec le cahier des charges
+## 7. Assistant IA — CampusBuddy AI
 
-| Exigence | Preuve visuelle |
-|---|---|
-| Au moins trois écrans distincts | Cinq captures fournies |
-| `StatelessWidget` et `StatefulWidget` | Cartes et en-têtes statiques ; écrans et tuiles à état |
-| `Row`, `Column`, `Stack`, `Padding`, `Container` | Bannière, cartes, formulaire, profil |
-| `TextField`, radio, checkbox, boutons | Captures 1, 2 et 3 |
-| Gestes avancés | Animations de cœur, instructions du planning, avatar |
-| `Image.asset`, icônes, thèmes | Logo, bannière, vignettes, avatar, plan, mode sombre |
-| `ListView` / `GridView` | Liste d’événements, grille de raccourcis, liste de tâches |
-| Navigation et passage de données | Écran de détail ouvert depuis une carte, retour avec favori |
-| API plateforme | Boutons site, itinéraire, partage |
-| UI responsive | Accueil large en deux colonnes, profil adaptatif, contenu centré |
+![Assistant IA](../screenshots/06_assistant_ia.png)
+
+**Fonctionnalités visibles :**
+
+- en-tête dégradé avec icône, nom « CampusBuddy AI » et mention « Analyse locale · aucune donnée envoyée » ;
+- message d’accueil qui annonce le nombre réel d’événements à venir et de tâches en cours ;
+- cinq suggestions cliquables (« Événements culturels », « Événements cette semaine », « Événements pour mes intérêts », « Quelle tâche en premier ? », « Organise mes tâches ») ;
+- bulle de l’assistant (avatar, texte, heure) nettement distincte de la bulle utilisateur ;
+- champ de saisie situé en bas d’écran avec bouton d’envoi circulaire ;
+- bouton de nouvelle conversation dans l’en-tête.
+
+![Réponse de l’assistant](../screenshots/07_assistant_reponse.png)
+
+La réponse à « Événements culturels » est construite à partir de `MockData` : titre, date courte et lieu réels, avec une vignette et une pastille de catégorie. Toucher le résultat ouvre la fiche détaillée existante via `Routes.eventDetail`.
+
+![Assistant sur écran large](../screenshots/08_assistant_ecran_large.png)
+
+Sur une fenêtre de bureau, la conversation est limitée à **900 px** de large et centrée : les lignes restent lisibles et les bulles ne s’étirent pas sur toute la largeur. Le champ de saisie utilise la même contrainte, avec la navigation conservée sous l’écran.
 
 ---
 
-## 8. Remarques
+## 8. Conformité avec le cahier des charges
 
-Les captures représentent l’état initial déterministe fourni par `MockData` (six événements, quatre tâches, profil « Camille Martin »). Les interactions qui modifient l’état (ajout de tâche, changement de thème, favoris) sont vérifiées dans `test/widget_test.dart` et ne sont pas figées dans les captures afin de conserver un point de référence stable.
+| Exigence | Preuve visuelle |
+|---|---|
+| Au moins trois écrans distincts | Huit captures fournies, dont l’assistant IA |
+| `StatelessWidget` et `StatefulWidget` | Cartes, bulles et en-têtes statiques ; écrans et tuiles à état |
+| `Row`, `Column`, `Stack`, `Padding`, `Container` | Bannière, cartes, bulles de chat, formulaire, profil |
+| `TextField`, radio, checkbox, boutons | Captures 1, 2, 3 et 6 |
+| Gestes avancés | Animations de cœur, instructions du planning, avatar, suggestions cliquables |
+| `Image.asset`, icônes, thèmes | Logo, bannière, vignettes, avatar, plan, mode sombre |
+| `ListView` / `GridView` | Liste d’événements, grille de raccourcis, liste de tâches, conversation |
+| Navigation et passage de données | Écran de détail ouvert depuis une carte **et depuis l’assistant**, retour avec favori |
+| Services | API plateforme + services IA local/backend |
+| UI responsive | Accueil large en deux colonnes, profil adaptatif, conversation centrée |
+
+---
+
+## 9. Remarques
+
+Les captures représentent l’état initial déterministe fourni par `MockData` avec le compte étudiant connecté : six événements, cinq tâches (quatre tâches personnelles et une publication enseignante pour le Groupe A), profil « Chaima Abessi ». Les interactions qui modifient l’état (ajout de tâche, changement de thème, favoris, changement de compte) sont vérifiées dans `test/widget_test.dart`, `test/session_flow_test.dart` et `test/campus_data_controller_test.dart` et ne sont pas figées dans les captures afin de conserver un point de référence stable.
 
 La partie haute de l’écran d’accueil a été spécialement compactée pour ce format téléphone : barre de titre réduite, bannière de 124 px, recherche et raccourcis resserrés, filtres sur une seule ligne défilante. Deux cartes d’événements sont ainsi visibles dès l’ouverture, sans débordement de mise en page (`flutter test` sans exception de rendu).
 
