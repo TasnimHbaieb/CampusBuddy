@@ -333,99 +333,107 @@ class _AdminScreenState extends State<AdminScreen> {
         .where((UserAccount account) => account.role == UserRole.teacher)
         .toList();
     return SafeArea(
-      child: DefaultTabController(
-        length: 6,
-        child: Column(
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-              child: Row(
-                children: <Widget>[
-                  CircleAvatar(
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    child: Icon(
-                      Icons.admin_panel_settings_outlined,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: DefaultTabController(
+            length: 6,
+            child: Column(
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                  child: Row(
+                    children: <Widget>[
+                      CircleAvatar(
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        child: Icon(
+                          Icons.admin_panel_settings_outlined,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              'Administration',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              '${data.currentUser?.name ?? 'Session'} · '
+                              '${stats['users'] ?? 0} comptes · '
+                              '${stats['classes'] ?? 0} classes · '
+                              '${stats['published_tasks'] ?? 0} publications',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Administration',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: <Widget>[
+                      for (
+                        int index = 0;
+                        index < summary.length;
+                        index++
+                      ) ...<Widget>[
+                        if (index > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: StatCard(
+                            icon: summary[index].$1,
+                            label: summary[index].$2,
+                            value: summary[index].$3,
                           ),
                         ),
-                        Text(
-                          '${data.currentUser?.name ?? 'Session'} · '
-                          '${stats['users'] ?? 0} comptes · '
-                          '${stats['classes'] ?? 0} classes · '
-                          '${stats['published_tasks'] ?? 0} publications',
-                          style: theme.textTheme.bodySmall,
-                        ),
                       ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: <Widget>[
-                  for (
-                    int index = 0;
-                    index < summary.length;
-                    index++
-                  ) ...<Widget>[
-                    if (index > 0) const SizedBox(width: 8),
-                    Expanded(
-                      child: StatCard(
-                        icon: summary[index].$1,
-                        label: summary[index].$2,
-                        value: summary[index].$3,
-                      ),
+                ),
+                const SizedBox(height: 6),
+                TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: const <Widget>[
+                    Tab(
+                      icon: Icon(Icons.event_note_outlined),
+                      text: 'Événements',
+                    ),
+                    Tab(icon: Icon(Icons.people_outline), text: 'Utilisateurs'),
+                    Tab(icon: Icon(Icons.school_outlined), text: 'Classes'),
+                    Tab(icon: Icon(Icons.groups_outlined), text: 'Groupes'),
+                    Tab(
+                      icon: Icon(Icons.assignment_ind_outlined),
+                      text: 'Affectations',
+                    ),
+                    Tab(
+                      icon: Icon(Icons.insights_outlined),
+                      text: 'Tableau de bord',
                     ),
                   ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: const <Widget>[
-                Tab(icon: Icon(Icons.event_note_outlined), text: 'Événements'),
-                Tab(icon: Icon(Icons.people_outline), text: 'Utilisateurs'),
-                Tab(icon: Icon(Icons.school_outlined), text: 'Classes'),
-                Tab(icon: Icon(Icons.groups_outlined), text: 'Groupes'),
-                Tab(
-                  icon: Icon(Icons.assignment_ind_outlined),
-                  text: 'Affectations',
                 ),
-                Tab(
-                  icon: Icon(Icons.insights_outlined),
-                  text: 'Tableau de bord',
+                if (_busy) const LinearProgressIndicator(minHeight: 2),
+                Expanded(
+                  child: TabBarView(
+                    children: <Widget>[
+                      _buildEvents(theme, events),
+                      _buildAccounts(accounts),
+                      _buildClasses(data),
+                      _buildGroups(data),
+                      _buildAssignments(theme, teachers, data),
+                      _buildDashboard(theme, data, events),
+                    ],
+                  ),
                 ),
               ],
             ),
-            if (_busy) const LinearProgressIndicator(minHeight: 2),
-            Expanded(
-              child: TabBarView(
-                children: <Widget>[
-                  _buildEvents(theme, events),
-                  _buildAccounts(accounts),
-                  _buildClasses(data),
-                  _buildGroups(data),
-                  _buildAssignments(theme, teachers, data),
-                  _buildDashboard(theme, data, events),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

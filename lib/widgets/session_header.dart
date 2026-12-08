@@ -25,21 +25,38 @@ class SessionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+      color: theme.colorScheme.surface,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: <Color>[
+              theme.colorScheme.primaryContainer.withValues(alpha: 0.42),
+              theme.colorScheme.surface,
+            ],
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
         child: Row(
           children: <Widget>[
-            CircleAvatar(
-              radius: 17,
-              backgroundColor: theme.colorScheme.primaryContainer,
-              child: Icon(
-                _icon,
-                size: 18,
-                color: theme.colorScheme.onPrimaryContainer,
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    theme.colorScheme.primary,
+                    theme.colorScheme.secondary,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(13),
               ),
+              child: Icon(_icon, size: 20, color: Colors.white),
             ),
-            const SizedBox(width: 9),
+            const SizedBox(width: 11),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,6 +84,9 @@ class SessionHeader extends StatelessWidget {
               onPressed: onSignOut,
               icon: const Icon(Icons.logout, size: 18),
               label: const Text('Déconnexion'),
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

@@ -33,14 +33,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> chooseRole(WidgetTester tester, UserRole role) async {
+    final Finder chip = find.widgetWithText(ChoiceChip, role.label);
+    await tester.ensureVisible(chip);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> signIn(WidgetTester tester, UserAccount account) async {
+    await chooseRole(tester, account.role);
     await tester.enterText(find.byType(TextFormField).first, account.email);
     await tester.enterText(find.byType(TextFormField).last, account.password);
     await tester.tap(find.text('Se connecter'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('la connexion annonce les trois comptes fictifs', (
+  testWidgets('la connexion annonce les comptes fictifs de chaque espace', (
     WidgetTester tester,
   ) async {
     await prepare(tester);
@@ -49,6 +57,7 @@ void main() {
     expect(find.text('Comptes de démonstration fictifs'), findsOneWidget);
     expect(find.textContaining(MockData.demoPassword), findsOneWidget);
     for (final UserAccount account in MockData.accounts) {
+      await chooseRole(tester, account.role);
       expect(find.text(account.email), findsOneWidget);
     }
   });

@@ -131,15 +131,37 @@ class _StartupGate extends StatelessWidget {
   Widget build(BuildContext context) {
     final CampusDataController data = CampusDataScope.of(context);
     if (!data.isReady) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Ouverture de la base locale…'),
-            ],
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0.9, end: 1),
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOutBack,
+            builder: (BuildContext context, double scale, Widget? child) {
+              return Transform.scale(scale: scale, child: child);
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Image.asset('assets/images/logo.png', width: 72, height: 72),
+                const SizedBox(height: 14),
+                Text(
+                  'CampusBuddy',
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 22),
+                const SizedBox(
+                  width: 160,
+                  child: LinearProgressIndicator(minHeight: 5),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Ouverture de la base locale…',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
           ),
         ),
       );

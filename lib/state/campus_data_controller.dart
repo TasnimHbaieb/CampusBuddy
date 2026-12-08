@@ -530,24 +530,28 @@ class CampusDataController extends ChangeNotifier {
         'Un administrateur existe déjà sur cet appareil.',
       );
     }
-    if (name.trim().length < 2) {
+    final String cleanName = name.trim();
+    final String cleanEmail = email.trim().toLowerCase();
+    final String cleanPassword = password.trim();
+    final String cleanConfirmation = confirmation.trim();
+    if (cleanName.length < 2) {
       return const OperationResult.failure('Saisissez un nom complet.');
     }
-    if (!Validators.isEmail(email)) {
+    if (!Validators.isEmail(cleanEmail)) {
       return const OperationResult.failure('Adresse e-mail invalide.');
     }
-    final String? policyError = PasswordPolicy.validate(password);
+    final String? policyError = PasswordPolicy.validate(cleanPassword);
     if (policyError != null) return OperationResult.failure(policyError);
-    if (password != confirmation) {
+    if (cleanPassword != cleanConfirmation) {
       return const OperationResult.failure(
         'Les deux mots de passe ne correspondent pas.',
       );
     }
     try {
       await _repository.createFirstAdmin(
-        name: name,
-        email: email,
-        password: password,
+        name: cleanName,
+        email: cleanEmail,
+        password: cleanPassword,
       );
       _accounts = await _repository.users();
       _hasAdmin = true;
@@ -556,6 +560,143 @@ class CampusDataController extends ChangeNotifier {
       );
       _currentUser = admin;
       _tasks = await _repository.tasksFor(admin);
+      _statistics = await _repository.statistics();
+      _lastError = null;
+      notifyListeners();
+      return const OperationResult.success();
+    } catch (error) {
+      return OperationResult.failure(_describe(error));
+    }
+  }
+
+  /// Inscription libre d'un étudiant ou d'un enseignant.
+  ///
+  /// Le compte créé est immédiatement connecté. La création du tout premier
+  /// administrateur reste un parcours distinct et sécurisé : elle n'est
+  /// possible que tant qu'aucun administrateur n'existe, via
+  /// [createInitialAdmin]. Aucun mot de passe n'est jamais stocké en clair.
+  Future<OperationResult> registerAccount({
+    required String name,
+    required String email,
+    required String password,
+    required String confirmation,
+    required UserRole role,
+    String? classId,
+    String? groupId,
+    Set<String> classIds = const <String>{},
+  }) async {
+    final String cleanName = name.trim();
+    final String cleanEmail = email.trim().toLowerCase();
+    final String cleanPassword = password.trim();
+    final String cleanConfirmation = confirmation.trim();
+
+    if (cleanName.length < 2) {
+      return const OperationResult.failure('Saisissez votre nom complet.');
+    }
+    if (!Validators.isEmail(cleanEmail)) {
+      return const OperationResult.failure('Adresse e-mail invalide.');
+    }
+    final String? policyError = PasswordPolicy.validate(cleanPassword);
+    if (policyError != null) return OperationResult.failure(policyError);
+    if (cleanPassword != cleanConfirmation) {
+      return const OperationResult.failure(
+        'Les deux mots de passe ne correspondent pas.',
+      );
+    }
+    if (role == UserRole.admin) {
+      return createInitialAdmin(
+        name: cleanName,
+        email: cleanEmail,
+        password: cleanPassword,
+        confirmation: cleanConfirmation,
+      );
+    }
+    if (_accounts.any(
+      (UserAccount account) => account.email.toLowerCase() == cleanEmail,
+    )) {
+      return const OperationResult.failure(
+        'Cette adresse e-mail est déjà utilisée.',
+      );
+    }
+
+    String? resolvedClassId;
+    String? resolvedGroupId;
+    String? className;
+    String? groupName;
+    if (role == UserRole.student) {
+      if (classId == null) {
+        return const OperationResult.failure('Choisissez votre classe.');
+      }
+      final SchoolClass? schoolClass = classById(classId);
+      if (schoolClass == null) {
+        return const OperationResult.failure('Classe inconnue.');
+      }
+      if (groupId != null) {
+        final SchoolGroup? group = groupById(groupId);
+        if (group == null || group.classId != classId) {
+          return const OperationResult.failure(
+            'Choisissez un groupe de votre classe.',
+          );
+        }
+        resolvedGroupId = group.id;
+        groupName = group.name;
+      }
+      resolvedClassId = schoolClass.id;
+      className = schoolClass.name;
+    }
+
+    final Set<String> teacherClassIds = <String>{};
+    final List<String> teacherClassNames = <String>[];
+    if (role == UserRole.teacher) {
+      for (final String id in classIds) {
+        final SchoolClass? schoolClass = classById(id);
+        if (schoolClass == null) {
+          return const OperationResult.failure('Classe inconnue.');
+        }
+        teacherClassIds.add(schoolClass.id);
+        teacherClassNames.add(schoolClass.name);
+      }
+    }
+
+    final UserAccount account = UserAccount(
+      id: newId(role.name),
+      name: cleanName,
+      email: cleanEmail,
+      role: role,
+      password: cleanPassword,
+      classId: resolvedClassId,
+      groupId: resolvedGroupId,
+      className: className,
+      groupName: groupName,
+      classIds: teacherClassIds.toList(),
+      classNames: teacherClassNames,
+      isActive: true,
+      createdAt: DateTime.now(),
+    );
+
+    if (_repository == null) {
+      _accounts = <UserAccount>[..._accounts, account];
+      _currentUser = account;
+      _hasAdmin = _accounts.any(
+        (UserAccount item) => item.role == UserRole.admin,
+      );
+      _refreshStatisticsCache();
+      _lastError = null;
+      notifyListeners();
+      return const OperationResult.success();
+    }
+
+    try {
+      await _repository.insertUser(account, password: cleanPassword);
+      _accounts = await _repository.users();
+      _hasAdmin = _accounts.any(
+        (UserAccount item) => item.role == UserRole.admin,
+      );
+      final UserAccount created = _accounts.firstWhere(
+        (UserAccount item) => item.email.toLowerCase() == cleanEmail,
+      );
+      _currentUser = created;
+      _tasks = await _repository.tasksFor(created);
       _statistics = await _repository.statistics();
       _lastError = null;
       notifyListeners();

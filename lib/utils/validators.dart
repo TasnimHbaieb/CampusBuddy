@@ -14,5 +14,7 @@ abstract final class Validators {
       (value?.trim().length ?? 0) < 2 ? 'Saisissez un nom.' : null;
 
   static String? confirmation(String? value, String password) =>
-      value != password ? 'Les deux mots de passe ne correspondent pas.' : null;
+      (value?.trim() ?? '') != password.trim()
+      ? 'Les deux mots de passe ne correspondent pas.'
+      : null;
 }

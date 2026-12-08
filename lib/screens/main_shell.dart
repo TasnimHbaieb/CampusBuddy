@@ -9,10 +9,15 @@ import 'package:campus_buddy/screens/teacher_tasks_screen.dart';
 import 'package:campus_buddy/services/ai_service.dart';
 import 'package:campus_buddy/state/campus_data_controller.dart';
 import 'package:campus_buddy/state/campus_data_scope.dart';
+import 'package:campus_buddy/theme/app_theme.dart';
 import 'package:campus_buddy/widgets/session_header.dart';
 import 'package:flutter/material.dart';
 
 /// Coque principale : onglets et écrans adaptés au rôle de la session.
+///
+/// La navigation s'adapte à la largeur disponible : barre inférieure sur
+/// téléphone, rail latéral sur tablette et bureau. Le contenu garde la même
+/// hiérarchie dans les deux cas.
 class MainShell extends StatefulWidget {
   const MainShell({this.aiService, this.aiClock, super.key});
 
@@ -22,6 +27,19 @@ class MainShell extends StatefulWidget {
 
   @override
   State<MainShell> createState() => _MainShellState();
+}
+
+/// Élément de navigation commun aux deux présentations (barre et rail).
+class _NavItem {
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
 }
 
 class _MainShellState extends State<MainShell> {
@@ -53,7 +71,7 @@ class _MainShellState extends State<MainShell> {
         .pushNamedAndRemoveUntil(Routes.login, (Route<dynamic> route) => false);
   }
 
-  List<NavigationDestination> _destinations(UserRole role) {
+  List<_NavItem> _items(UserRole role) {
     final String secondLabel = switch (role) {
       UserRole.admin => 'Administration',
       UserRole.teacher => 'Mes tâches',
@@ -69,26 +87,26 @@ class _MainShellState extends State<MainShell> {
       UserRole.teacher => Icons.campaign,
       UserRole.student => Icons.calendar_month,
     };
-    return <NavigationDestination>[
-      const NavigationDestination(
-        icon: Icon(Icons.home_outlined),
-        selectedIcon: Icon(Icons.home_rounded),
+    return <_NavItem>[
+      const _NavItem(
         label: 'Accueil',
+        icon: Icons.home_outlined,
+        selectedIcon: Icons.home_rounded,
       ),
-      NavigationDestination(
-        icon: Icon(secondIcon),
-        selectedIcon: Icon(secondSelectedIcon),
+      _NavItem(
         label: secondLabel,
+        icon: secondIcon,
+        selectedIcon: secondSelectedIcon,
       ),
-      const NavigationDestination(
-        icon: Icon(Icons.auto_awesome_outlined),
-        selectedIcon: Icon(Icons.auto_awesome),
+      const _NavItem(
         label: 'Assistant',
+        icon: Icons.auto_awesome_outlined,
+        selectedIcon: Icons.auto_awesome,
       ),
-      const NavigationDestination(
-        icon: Icon(Icons.person_outline),
-        selectedIcon: Icon(Icons.person),
+      const _NavItem(
         label: 'Profil',
+        icon: Icons.person_outline,
+        selectedIcon: Icons.person,
       ),
     ];
   }
@@ -116,12 +134,16 @@ class _MainShellState extends State<MainShell> {
         body: Center(child: Text('Session expirée. Reconnectez-vous.')),
       );
     }
+    final List<_NavItem> items = _items(user.role);
     final List<Widget> screens = _screens(user.role);
     final int safeIndex = _selectedIndex.clamp(0, screens.length - 1);
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool useRail = constraints.maxWidth >= AppTheme.railBreakpoint;
+        final bool extendedRail = constraints.maxWidth >= 1280;
+
+        final Widget content = Column(
           children: <Widget>[
             SessionHeader(account: user, onSignOut: _signOut),
             const Divider(height: 1),
@@ -129,13 +151,124 @@ class _MainShellState extends State<MainShell> {
               child: IndexedStack(index: safeIndex, children: screens),
             ),
           ],
+        );
+
+        if (!useRail) {
+          return Scaffold(
+            body: SafeArea(bottom: false, child: content),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: safeIndex,
+              onDestinationSelected: _select,
+              destinations: items
+                  .map(
+                    (_NavItem item) => NavigationDestination(
+                      icon: Icon(item.icon),
+                      selectedIcon: Icon(item.selectedIcon),
+                      label: item.label,
+                    ),
+                  )
+                  .toList(),
+            ),
+          );
+        }
+
+        return Scaffold(
+          body: SafeArea(
+            child: Row(
+              children: <Widget>[
+                _RailPanel(
+                  width: extendedRail ? 232 : 96,
+                  child: NavigationRail(
+                    extended: extendedRail,
+                    selectedIndex: safeIndex,
+                    onDestinationSelected: _select,
+                    labelType: extendedRail
+                        ? NavigationRailLabelType.none
+                        : NavigationRailLabelType.all,
+                    leading: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        extendedRail ? 20 : 0,
+                        10,
+                        extendedRail ? 20 : 0,
+                        18,
+                      ),
+                      child: _BrandMark(extended: extendedRail),
+                    ),
+                    destinations: items
+                        .map(
+                          (_NavItem item) => NavigationRailDestination(
+                            icon: Icon(item.icon),
+                            selectedIcon: Icon(item.selectedIcon),
+                            label: Text(item.label),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: content),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Fond dégradé doux derrière le rail de navigation.
+class _RailPanel extends StatelessWidget {
+  const _RailPanel({required this.width, required this.child});
+
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      width: width,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            theme.colorScheme.primaryContainer.withValues(alpha: 0.34),
+            theme.colorScheme.surface,
+          ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: safeIndex,
-        onDestinationSelected: _select,
-        destinations: _destinations(user.role),
-      ),
+      child: child,
+    );
+  }
+}
+
+/// Logo et nom de l'application affichés en tête du rail.
+class _BrandMark extends StatelessWidget {
+  const _BrandMark({required this.extended});
+
+  final bool extended;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Image.asset('assets/images/logo.png', width: 38, height: 38),
+        if (extended) ...<Widget>[
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              'CampusBuddy',
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
