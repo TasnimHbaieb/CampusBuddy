@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:campus_buddy/models/campus_event.dart';
 import 'package:campus_buddy/models/event_category.dart';
+import 'package:campus_buddy/services/event_image_service.dart';
 import 'package:campus_buddy/utils/date_time_picker.dart';
 import 'package:campus_buddy/utils/format.dart';
+import 'package:campus_buddy/widgets/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 
 /// Formulaire d'ajout ou de modification d'un événement.
@@ -9,9 +13,14 @@ import 'package:flutter/material.dart';
 /// L'écran ne modifie pas directement l'état : il retourne un [CampusEvent]
 /// via `Navigator.pop`. L'écran d'administration se charge de l'enregistrer.
 class EventEditorScreen extends StatefulWidget {
-  const EventEditorScreen({this.initialEvent, super.key});
+  const EventEditorScreen({this.initialEvent, this.imagePicker, super.key});
 
   final CampusEvent? initialEvent;
+
+  /// Sélecteur injectable : les tests fournissent une image sans ouvrir la
+  /// boîte de dialogue du système. En production, `null` utilise le sélecteur
+  /// natif de `file_selector`.
+  final Future<Uint8List?> Function()? imagePicker;
 
   bool get isEditing => initialEvent != null;
 
@@ -20,13 +29,6 @@ class EventEditorScreen extends StatefulWidget {
 }
 
 class _EventEditorScreenState extends State<EventEditorScreen> {
-  static const List<String> _imageAssets = <String>[
-    'assets/images/event_study.png',
-    'assets/images/event_sport.png',
-    'assets/images/event_culture.png',
-    'assets/images/event_social.png',
-  ];
-
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
@@ -36,6 +38,12 @@ class _EventEditorScreenState extends State<EventEditorScreen> {
   late EventCategory _category;
   late DateTime _start;
   late String _imageAsset;
+
+  /// Image importée depuis l'appareil, `null` tant que l'administration n'a
+  /// pas choisi de fichier (l'image par défaut de la catégorie est alors
+  /// utilisée).
+  Uint8List? _imageBytes;
+  bool _pickingImage = false;
 
   @override
   void initState() {
@@ -51,7 +59,8 @@ class _EventEditorScreenState extends State<EventEditorScreen> {
     _category = event?.category ?? EventCategory.study;
     _start =
         event?.start ?? DateTime.now().add(const Duration(days: 2, hours: 2));
-    _imageAsset = event?.imageAsset ?? _imageAssets.first;
+    _imageBytes = event?.imageBytes;
+    _imageAsset = event?.imageAsset ?? _category.asset;
   }
 
   @override
@@ -78,6 +87,41 @@ class _EventEditorScreenState extends State<EventEditorScreen> {
     setState(() => _start = picked);
   }
 
+  Future<void> _pickImage() async {
+    if (_pickingImage) return;
+    setState(() => _pickingImage = true);
+    try {
+      final Future<Uint8List?> Function() picker =
+          widget.imagePicker ?? pickEventImageFromDevice;
+      final Uint8List? bytes = await picker();
+      if (!mounted || bytes == null) return;
+      final String? error = validateEventImageBytes(bytes);
+      if (error != null) {
+        showAppSnackBar(context, error);
+        return;
+      }
+      setState(() {
+        _imageBytes = bytes;
+        // L'illustration de la catégorie reste le repli si l'image importée
+        // ne peut pas être décodée.
+        _imageAsset = _category.asset;
+      });
+    } catch (_) {
+      if (mounted) {
+        showAppSnackBar(context, 'Impossible de lire cette image.');
+      }
+    } finally {
+      if (mounted) setState(() => _pickingImage = false);
+    }
+  }
+
+  void _resetImage() {
+    setState(() {
+      _imageBytes = null;
+      _imageAsset = _category.asset;
+    });
+  }
+
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final CampusEvent? initial = widget.initialEvent;
@@ -97,11 +141,103 @@ class _EventEditorScreenState extends State<EventEditorScreen> {
       start: _start,
       location: _locationController.text.trim(),
       imageAsset: _imageAsset,
+      imageBytes: _imageBytes,
       url: url,
       tags: tags,
       isFavorite: initial?.isFavorite ?? false,
     );
     Navigator.of(context).pop(event);
+  }
+
+  Widget _buildImageField(ThemeData theme) {
+    final bool hasCustomImage = _imageBytes != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          'Illustration de l’événement',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox(
+            key: const ValueKey<String>('event-image-preview'),
+            height: 170,
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                if (hasCustomImage)
+                  Image.memory(
+                    _imageBytes!,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) =>
+                        Image.asset(_imageAsset, fit: BoxFit.cover),
+                  )
+                else
+                  Image.asset(
+                    _imageAsset,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                        Image.asset(_category.asset, fit: BoxFit.cover),
+                  ),
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      hasCustomImage
+                          ? 'Image importée'
+                          : 'Image par défaut · ${_category.label}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: <Widget>[
+            FilledButton.tonalIcon(
+              onPressed: _pickingImage ? null : _pickImage,
+              icon: const Icon(Icons.upload_file_outlined),
+              label: Text(_pickingImage ? 'Ouverture…' : 'Importer une image'),
+            ),
+            OutlinedButton.icon(
+              onPressed: hasCustomImage ? _resetImage : null,
+              icon: const Icon(Icons.restart_alt),
+              label: const Text('Image par défaut'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'PNG, JPG ou WebP · 5 Mo maximum. Sans import, l’illustration de la '
+          'catégorie « ${_category.label} » est appliquée automatiquement.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -114,6 +250,7 @@ class _EventEditorScreenState extends State<EventEditorScreen> {
         ),
         actions: <Widget>[
           TextButton.icon(
+            key: const ValueKey<String>('event-save-top'),
             onPressed: _save,
             icon: const Icon(Icons.check),
             label: const Text('Enregistrer'),
@@ -193,9 +330,15 @@ class _EventEditorScreenState extends State<EventEditorScreen> {
                                 )
                                 .toList(),
                             onChanged: (EventCategory? value) {
-                              if (value != null) {
-                                setState(() => _category = value);
-                              }
+                              if (value == null) return;
+                              setState(() {
+                                _category = value;
+                                // Sans image importée, l'illustration suit le
+                                // concept de la catégorie choisie.
+                                if (_imageBytes == null) {
+                                  _imageAsset = value.asset;
+                                }
+                              });
                             },
                           ),
                           const SizedBox(height: 12),
@@ -220,27 +363,8 @@ class _EventEditorScreenState extends State<EventEditorScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            initialValue: _imageAsset,
-                            decoration: const InputDecoration(
-                              labelText: 'Illustration locale',
-                              prefixIcon: Icon(Icons.image_outlined),
-                            ),
-                            items: _imageAssets
-                                .map(
-                                  (String asset) => DropdownMenuItem<String>(
-                                    value: asset,
-                                    child: Text(asset.split('/').last),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (String? value) {
-                              if (value != null) {
-                                setState(() => _imageAsset = value);
-                              }
-                            },
-                          ),
+                          const SizedBox(height: 16),
+                          _buildImageField(theme),
                         ],
                       ),
                     ),
@@ -297,6 +421,7 @@ class _EventEditorScreenState extends State<EventEditorScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: ElevatedButton.icon(
+                          key: const ValueKey<String>('event-save-bottom'),
                           onPressed: _save,
                           icon: const Icon(Icons.save_outlined),
                           label: Text(

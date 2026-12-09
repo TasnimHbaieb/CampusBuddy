@@ -6,6 +6,7 @@ import 'package:campus_buddy/theme/app_theme.dart';
 import 'package:campus_buddy/utils/format.dart';
 import 'package:campus_buddy/widgets/app_snack_bar.dart';
 import 'package:campus_buddy/widgets/category_chip.dart';
+import 'package:campus_buddy/widgets/event_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -134,11 +135,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         : null,
                     child: Hero(
                       tag: 'event-image-${event.id}',
-                      child: Image.asset(
-                        event.imageAsset,
+                      child: EventImage(
+                        event: event,
                         width: double.infinity,
                         height: 264,
-                        fit: BoxFit.cover,
                         filterQuality: FilterQuality.high,
                       ),
                     ),

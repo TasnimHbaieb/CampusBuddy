@@ -5,6 +5,7 @@ import 'package:campus_buddy/models/campus_event.dart';
 import 'package:campus_buddy/utils/format.dart';
 import 'package:campus_buddy/widgets/ai_suggestion_chip.dart';
 import 'package:campus_buddy/widgets/category_chip.dart';
+import 'package:campus_buddy/widgets/event_image.dart';
 import 'package:flutter/material.dart';
 
 /// Bulle de conversation, résultats d'événements et proposition de planning.
@@ -238,12 +239,7 @@ class _EventResult extends StatelessWidget {
               children: <Widget>[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(9),
-                  child: Image.asset(
-                    event.imageAsset,
-                    width: 52,
-                    height: 52,
-                    fit: BoxFit.cover,
-                  ),
+                  child: EventImage(event: event, width: 52, height: 52),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

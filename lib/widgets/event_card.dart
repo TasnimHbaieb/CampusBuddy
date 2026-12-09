@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:campus_buddy/models/campus_event.dart';
 import 'package:campus_buddy/utils/format.dart';
 import 'package:campus_buddy/widgets/category_chip.dart';
+import 'package:campus_buddy/widgets/event_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -80,9 +81,8 @@ class _EventCardState extends State<EventCard> {
                       width: 114,
                       child: Hero(
                         tag: 'event-image-${event.id}',
-                        child: Image.asset(
-                          event.imageAsset,
-                          fit: BoxFit.cover,
+                        child: EventImage(
+                          event: event,
                           filterQuality: FilterQuality.high,
                         ),
                       ),

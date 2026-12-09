@@ -13,7 +13,7 @@ Regrouper dans une seule application les informations et les actions utiles à l
 - **Détail événement** : date, lieu, description, tags, mini-plan, ouverture de site, itinéraire Google Maps, partage natif.
 - **Planning** : ajout de tâches personnelles, priorités radio, checkbox, suppression par balayage, double appui pour terminer ; publications de l’enseignant visibles par groupe et cochables individuellement par chaque étudiant.
 - **Notifications de tâches** : chaque publication d’un enseignant pour une classe ou un groupe affiche une pastille sur l’onglet Planning et un bandeau listant les nouvelles tâches ; la lecture est enregistrée dans SQLite pour chaque étudiant.
-- **Administration** : création/modification/suppression d’événements, ajout et gestion des comptes étudiants/enseignants, activation et désactivation.
+- **Administration** : création/modification/suppression d’événements avec import d’une illustration (PNG/JPG/WebP, 5 Mo maximum), aperçu et image par défaut adaptée à la catégorie ; ajout et gestion des comptes étudiants/enseignants, activation et désactivation.
 - **Espace enseignant** : publication de tâches pour un groupe, modification et suppression limitées à ses propres publications.
 - **Profil** : formulaire, niveaux radio, centres d’intérêt, mode sombre global, liens et partage.
 - **CampusBuddy AI** : assistant conversationnel (onglet dédié ou entrée depuis l’accueil/planning) qui interroge les événements, les tâches, les centres d’intérêt et les raccourcis réels ; recherche en langage naturel, explication des priorités et proposition de créneaux appliquables explicitement.

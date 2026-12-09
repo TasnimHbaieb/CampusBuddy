@@ -17,6 +17,7 @@ import 'package:campus_buddy/widgets/account_editor_sheet.dart';
 import 'package:campus_buddy/widgets/app_snack_bar.dart';
 import 'package:campus_buddy/widgets/confirm_dialog.dart';
 import 'package:campus_buddy/widgets/empty_state.dart';
+import 'package:campus_buddy/widgets/event_image.dart';
 import 'package:campus_buddy/widgets/school_editor_sheets.dart';
 import 'package:campus_buddy/widgets/stat_card.dart';
 import 'package:flutter/material.dart';
@@ -455,12 +456,7 @@ class _AdminScreenState extends State<AdminScreen> {
             contentPadding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
             leading: ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.asset(
-                event.imageAsset,
-                width: 62,
-                height: 62,
-                fit: BoxFit.cover,
-              ),
+              child: EventImage(event: event, width: 62, height: 62),
             ),
             title: Text(
               event.title,

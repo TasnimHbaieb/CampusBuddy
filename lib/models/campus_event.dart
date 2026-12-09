@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'event_category.dart';
 
 /// Modèle de données complet transmis entre l'accueil et l'écran de détail.
@@ -10,6 +12,7 @@ class CampusEvent {
     required this.start,
     required this.location,
     required this.imageAsset,
+    this.imageBytes,
     this.url,
     this.tags = const <String>[],
     this.isFavorite = false,
@@ -21,7 +24,15 @@ class CampusEvent {
   final EventCategory category;
   final DateTime start;
   final String location;
+
+  /// Illustration fournie avec l'application (image par défaut de la
+  /// catégorie) ou choisie par l'administration.
   final String imageAsset;
+
+  /// Image importée depuis l'appareil de l'administrateur. Quand elle est
+  /// présente, elle est affichée à la place de [imageAsset].
+  final Uint8List? imageBytes;
+
   final String? url;
   final List<String> tags;
   final bool isFavorite;
@@ -34,6 +45,8 @@ class CampusEvent {
     DateTime? start,
     String? location,
     String? imageAsset,
+    Uint8List? imageBytes,
+    bool clearImageBytes = false,
     String? url,
     List<String>? tags,
     bool? isFavorite,
@@ -46,6 +59,7 @@ class CampusEvent {
       start: start ?? this.start,
       location: location ?? this.location,
       imageAsset: imageAsset ?? this.imageAsset,
+      imageBytes: clearImageBytes ? null : (imageBytes ?? this.imageBytes),
       url: url ?? this.url,
       tags: tags ?? this.tags,
       isFavorite: isFavorite ?? this.isFavorite,

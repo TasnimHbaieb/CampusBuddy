@@ -1,0 +1,14 @@
+[33mf9cdbbc[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m)[m Mise à jour
+[33m8256c8a[m[33m ([m[1;31morigin/master[m[33m)[m Correction des erreurs Flutter et mise à jour du projet
+[33m6d4dbed[m Fix Flutter null check error
+[33m8056209[m fix: adapter l'interface aux ecrans larges et fiabiliser les captures
+[33m16f9fdb[m fix: refaire l'accueil en format smartphone et corriger les captures
+[33m3152bd6[m chore: ignorer les marqueurs de session Kotlin generes
+[33m6242552[m chore: ajouter la plateforme Android et finaliser la documentation
+[33m67bd2d6[m chore: ajouter la configuration des plateformes web et windows
+[33m8c50b23[m docs: ajouter cahier des charges et rapports IA/captures
+[33m3ec6d18[m test: ajouter les tests widget et les captures golden
+[33mdb95a13[m feat: ajouter planning, profil, detail et services plateforme
+[33m6fdc14c[m feat: construire la coque, les routes et l'ecran d'accueil
+[33m4a1cf6c[m feat: ajouter les modeles de donnees et le jeu local
+[33mba25576[m chore: initialiser le projet Flutter et les ressources locales
