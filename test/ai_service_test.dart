@@ -43,7 +43,7 @@ void main() {
       expect(response.events, hasLength(1));
       expect(response.events.single.id, 'evt-3');
       expect(response.events.single.category, EventCategory.culture);
-      expect(response.text, contains('Festival des cultures'));
+      expect(response.text, contains('Journées culturelles de l’ESC Sfax'));
     });
 
     test('combine catégorie technologique et période cette semaine', () async {
@@ -137,7 +137,7 @@ void main() {
       expect(response.plan, isNotNull);
       expect(response.plan!.items, isNotEmpty);
       expect(response.plan!.items.first.task.id, 'task-1');
-      expect(response.text, contains('Rendre le mini-projet Flutter'));
+      expect(response.text, contains('Rendre le rapport d’analyse financière'));
     });
 
     test('ne propose que les tâches de la semaine demandée', () async {
@@ -176,9 +176,10 @@ void main() {
         'Quels services sont disponibles sur le campus ?',
       );
 
-      expect(response.text, contains('Site du campus'));
+      expect(response.text, contains('ESC Sfax'));
       expect(response.text, contains('Bibliothèque'));
-      expect(response.text, contains('Cantine'));
+      expect(response.text, contains('Scolarité'));
+      expect(response.text, contains('Stages & emploi'));
     });
 
     test('salue l’étudiant avec son prénom', () async {

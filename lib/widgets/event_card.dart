@@ -62,6 +62,8 @@ class _EventCardState extends State<EventCard> {
     return GestureDetector(
       onHorizontalDragEnd: widget.canFavorite ? _handleSwipe : null,
       child: Card(
+        elevation: 2,
+        shadowColor: theme.colorScheme.shadow.withValues(alpha: 0.16),
         clipBehavior: Clip.antiAlias,
         child: SizedBox(
           height: 148,
@@ -75,8 +77,15 @@ class _EventCardState extends State<EventCard> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     SizedBox(
-                      width: 108,
-                      child: Image.asset(event.imageAsset, fit: BoxFit.cover),
+                      width: 114,
+                      child: Hero(
+                        tag: 'event-image-${event.id}',
+                        child: Image.asset(
+                          event.imageAsset,
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      ),
                     ),
                     Expanded(
                       child: Padding(
@@ -95,6 +104,7 @@ class _EventCardState extends State<EventCard> {
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
+                                height: 1.2,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -145,7 +155,11 @@ class _EventCardState extends State<EventCard> {
                   right: 6,
                   top: 6,
                   child: Material(
-                    color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                    color: theme.colorScheme.surface.withValues(alpha: 0.94),
+                    elevation: 1.5,
+                    shadowColor: theme.colorScheme.shadow.withValues(
+                      alpha: 0.2,
+                    ),
                     shape: const CircleBorder(),
                     child: IconButton(
                       tooltip: event.isFavorite
@@ -155,15 +169,15 @@ class _EventCardState extends State<EventCard> {
                       iconSize: 18,
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
+                        minWidth: 40,
+                        minHeight: 40,
                       ),
                       icon: Icon(
                         event.isFavorite
                             ? Icons.favorite
                             : Icons.favorite_border,
                         color: event.isFavorite
-                            ? Colors.red
+                            ? theme.colorScheme.secondary
                             : theme.colorScheme.outline,
                       ),
                     ),
@@ -178,7 +192,9 @@ class _EventCardState extends State<EventCard> {
                       child: Icon(
                         Icons.favorite,
                         size: 74,
-                        color: Colors.red.withValues(alpha: 0.82),
+                        color: theme.colorScheme.secondary.withValues(
+                          alpha: 0.84,
+                        ),
                       ),
                     ),
                   ),

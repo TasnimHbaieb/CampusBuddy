@@ -11,15 +11,20 @@ import 'package:campus_buddy/widgets/empty_state.dart';
 import 'package:campus_buddy/widgets/priority_selector.dart';
 import 'package:campus_buddy/widgets/section_header.dart';
 import 'package:campus_buddy/widgets/task_editor_sheet.dart';
+import 'package:campus_buddy/widgets/task_notifications.dart';
 import 'package:campus_buddy/widgets/task_tile.dart';
 import 'package:flutter/material.dart';
 
 /// Écran de planning : formulaire réactif, progression et liste interactive.
 class PlannerScreen extends StatefulWidget {
-  const PlannerScreen({this.onOpenAssistant, super.key});
+  const PlannerScreen({this.onOpenAssistant, this.clock, super.key});
 
   /// Ouvre l'assistant depuis l'en-tête de la liste des tâches.
   final VoidCallback? onOpenAssistant;
+
+  /// Horloge injectée par les tests et les captures pour rendre la date
+  /// d'échéance par défaut déterministe.
+  final DateTime Function()? clock;
 
   @override
   State<PlannerScreen> createState() => _PlannerScreenState();
@@ -41,8 +46,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
     super.dispose();
   }
 
-  static DateTime _defaultDueDate() {
-    final DateTime target = DateTime.now().add(const Duration(days: 3));
+  DateTime _defaultDueDate() {
+    final DateTime now = (widget.clock ?? DateTime.now)();
+    final DateTime target = now.add(const Duration(days: 3));
     return DateTime(target.year, target.month, target.day, 18);
   }
 
@@ -103,6 +109,21 @@ class _PlannerScreenState extends State<PlannerScreen> {
       _dueDate = _defaultDueDate();
     });
     _showSnackBar('Tâche « ${task.title} » ajoutée.');
+  }
+
+  Future<void> _openNotifications(List<StudyTask> tasks) async {
+    final CampusDataController data = CampusDataScope.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (BuildContext context) => TaskNotificationsSheet(tasks: tasks),
+    );
+    if (!mounted) return;
+    // La lecture est enregistrée à la fermeture du panneau : le bandeau et la
+    // pastille disparaissent, et l'information reste acquise après reconnexion.
+    await data.markTaskNotificationsRead(tasks);
   }
 
   Future<void> _toggleTask(StudyTask task, bool value) async {
@@ -183,6 +204,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     final bool canManageTasks = PermissionService.canManageProfile(user);
     final List<StudyTask> allTasks = data.visibleTasks;
     final List<StudyTask> tasks = _sortedTasks(allTasks, userId);
+    final List<StudyTask> notifications = data.unreadPublishedTasks;
     final int remaining = _remaining(allTasks, userId);
     final int done = allTasks.length - remaining;
     final double progress = _progress(allTasks, userId);
@@ -258,6 +280,13 @@ class _PlannerScreenState extends State<PlannerScreen> {
             ),
           ),
         ),
+        if (notifications.isNotEmpty)
+          SliverToBoxAdapter(
+            child: TaskNotificationBanner(
+              tasks: notifications,
+              onOpen: () => _openNotifications(notifications),
+            ),
+          ),
         if (canManageTasks)
           SliverToBoxAdapter(
             child: Padding(

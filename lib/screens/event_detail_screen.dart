@@ -63,13 +63,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Future<void> _openSite() async {
-    final String url = widget.event.url ?? 'https://www.univ.fr/';
+    final String? url = widget.event.url;
+    if (url == null || url.trim().isEmpty) {
+      showAppSnackBar(context, 'Aucun site n’est associé à cet événement.');
+      return;
+    }
     final bool ok = await PlatformServices.openUrl(url);
     if (!mounted) return;
     PlatformServices.showResultSnackBar(
       context,
-      'Site de l’événement ouvert.',
-      'Lien indisponible.',
+      'Site de l’événement ouvert dans le navigateur.',
+      'Lien indisponible : vérifiez votre connexion.',
       ok,
     );
   }
@@ -80,7 +84,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     PlatformServices.showResultSnackBar(
       context,
       'Itinéraire ouvert dans la carte.',
-      'Carte indisponible.',
+      'Itinéraire indisponible.',
       ok,
     );
   }
@@ -128,45 +132,57 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             'Appui long : double appui pour ajouter aux favoris',
                           )
                         : null,
-                    child: Image.asset(
-                      event.imageAsset,
-                      width: double.infinity,
-                      height: 240,
-                      fit: BoxFit.cover,
+                    child: Hero(
+                      tag: 'event-image-${event.id}',
+                      child: Image.asset(
+                        event.imageAsset,
+                        width: double.infinity,
+                        height: 264,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.high,
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: <Color>[
+                              const Color(0x8A000000),
+                              const Color(0x00000000),
+                              theme.colorScheme.surface,
+                            ],
+                            stops: const <double>[0, 0.5, 1],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   Positioned(
                     top: 14,
                     left: 14,
-                    child: CircleAvatar(
-                      backgroundColor: theme.colorScheme.surface.withValues(
-                        alpha: 0.92,
-                      ),
-                      child: IconButton(
-                        icon: const Icon(Icons.arrow_back),
-                        tooltip: 'Retour à l’accueil',
-                        onPressed: _goBack,
-                      ),
+                    child: _RoundAction(
+                      tooltip: 'Retour à l’accueil',
+                      icon: Icons.arrow_back,
+                      onPressed: _goBack,
                     ),
                   ),
                   if (widget.canFavorite)
                     Positioned(
                       top: 14,
                       right: 14,
-                      child: CircleAvatar(
-                        backgroundColor: theme.colorScheme.surface.withValues(
-                          alpha: 0.92,
-                        ),
-                        child: IconButton(
-                          icon: Icon(
-                            _isFavorite
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color: _isFavorite ? Colors.red : null,
-                          ),
-                          tooltip: 'Ajouter aux favoris',
-                          onPressed: _toggleFavorite,
-                        ),
+                      child: _RoundAction(
+                        tooltip: _isFavorite
+                            ? 'Retirer des favoris'
+                            : 'Ajouter aux favoris',
+                        icon: _isFavorite
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        color: _isFavorite ? theme.colorScheme.secondary : null,
+                        onPressed: _toggleFavorite,
                       ),
                     ),
                   if (widget.canFavorite)
@@ -179,7 +195,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             child: Icon(
                               Icons.favorite,
                               size: 90,
-                              color: Colors.red.withValues(alpha: 0.85),
+                              color: theme.colorScheme.secondary.withValues(
+                                alpha: 0.85,
+                              ),
                             ),
                           ),
                         ),
@@ -191,7 +209,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 840),
                   child: Padding(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -201,17 +219,41 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           event.title,
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w800,
+                            height: 1.15,
                           ),
                         ),
                         const SizedBox(height: 16),
-                        _infoRow(
-                          Icons.event,
-                          formatLongDate(event.start),
-                          theme,
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant
+                                  .withValues(alpha: 0.6),
+                            ),
+                          ),
+                          child: Column(
+                            children: <Widget>[
+                              _infoRow(
+                                Icons.event,
+                                formatLongDate(event.start),
+                                theme,
+                              ),
+                              Divider(
+                                height: 22,
+                                color: theme.colorScheme.outlineVariant
+                                    .withValues(alpha: 0.5),
+                              ),
+                              _infoRow(
+                                Icons.place_outlined,
+                                event.location,
+                                theme,
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 10),
-                        _infoRow(Icons.place_outlined, event.location, theme),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 20),
                         Text(
                           'À propos',
                           style: theme.textTheme.titleMedium?.copyWith(
@@ -222,59 +264,117 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         Text(
                           event.description,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            height: 1.5,
+                            height: 1.55,
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 8,
-                          children: event.tags
-                              .map(
-                                (String tag) => Chip(
-                                  label: Text(tag),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              )
-                              .toList(),
-                        ),
+                        if (event.tags.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: event.tags
+                                .map(
+                                  (String tag) => Chip(
+                                    label: Text(tag),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
                         const SizedBox(height: 20),
-                        ClipRRect(
+                        Material(
+                          clipBehavior: Clip.antiAlias,
                           borderRadius: BorderRadius.circular(AppTheme.radius),
-                          child: Stack(
-                            children: <Widget>[
-                              Image.asset(
-                                'assets/images/campus_map.png',
-                                width: double.infinity,
-                                height: 140,
-                                fit: BoxFit.cover,
-                              ),
-                              Positioned(
-                                left: 12,
-                                bottom: 12,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
+                          child: InkWell(
+                            onTap: _openMap,
+                            child: SizedBox(
+                              height: 168,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: <Widget>[
+                                  Image.asset(
+                                    'assets/images/campus_map.png',
+                                    fit: BoxFit.cover,
+                                    filterQuality: FilterQuality.high,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.surface.withValues(
-                                      alpha: 0.9,
+                                  const DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: <Color>[
+                                          Color(0x000B2A2D),
+                                          Color(0xD90B2A2D),
+                                        ],
+                                      ),
                                     ),
-                                    borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Text(
-                                    event.location,
-                                    style: theme.textTheme.labelSmall,
+                                  Positioned(
+                                    left: 14,
+                                    right: 14,
+                                    bottom: 14,
+                                    child: Row(
+                                      children: <Widget>[
+                                        Expanded(
+                                          child: Text(
+                                            event.location,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.labelLarge
+                                                ?.copyWith(color: Colors.white),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              Icon(
+                                                Icons.directions,
+                                                size: 16,
+                                                color:
+                                                    theme.colorScheme.primary,
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                'Itinéraire',
+                                                style: theme
+                                                    .textTheme
+                                                    .labelSmall
+                                                    ?.copyWith(
+                                                      color: theme
+                                                          .colorScheme
+                                                          .primary,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 22),
                         SizedBox(
                           width: double.infinity,
-                          child: ElevatedButton.icon(
+                          child: FilledButton.icon(
                             onPressed: _openSite,
                             icon: const Icon(Icons.open_in_new),
                             label: const Text('Ouvrir le site de l’événement'),
@@ -323,8 +423,20 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget _infoRow(IconData icon, String text, ThemeData theme) {
     return Row(
       children: <Widget>[
-        Icon(icon, size: 20, color: theme.colorScheme.primary),
-        const SizedBox(width: 10),
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            icon,
+            size: 19,
+            color: theme.colorScheme.onPrimaryContainer,
+          ),
+        ),
+        const SizedBox(width: 12),
         Expanded(
           child: Text(
             text,
@@ -334,6 +446,37 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Bouton circulaire translucide posé sur l'image d'en-tête.
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.color,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface.withValues(alpha: 0.94),
+      elevation: 2,
+      shadowColor: theme.colorScheme.shadow.withValues(alpha: 0.2),
+      shape: const CircleBorder(),
+      child: IconButton(
+        icon: Icon(icon, color: color),
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
     );
   }
 }

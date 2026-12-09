@@ -13,7 +13,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 class CampusDatabase {
   CampusDatabase._(this.db);
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
   static const String fileName = 'campus_buddy.db';
 
   final Database db;
@@ -145,6 +145,17 @@ class CampusDatabase {
         FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
       )
     ''');
+    batch.execute('''
+      CREATE TABLE task_reads (
+        task_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        read_at TEXT NOT NULL,
+        PRIMARY KEY (task_id, user_id),
+        FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      )
+    ''');
+    batch.execute('CREATE INDEX idx_task_reads_user ON task_reads(user_id)');
     batch.execute('CREATE INDEX idx_users_role ON users(role)');
     batch.execute('CREATE INDEX idx_users_class ON users(class_id)');
     batch.execute('CREATE INDEX idx_groups_class ON groups(class_id)');
@@ -168,6 +179,24 @@ class CampusDatabase {
     // ici sans jamais supprimer les données existantes.
     if (oldVersion < 1) {
       await _createSchema(db);
+      return;
+    }
+    if (oldVersion < 2) {
+      // Journal des notifications lues : une ligne par tâche et par étudiant.
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS task_reads (
+          task_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          read_at TEXT NOT NULL,
+          PRIMARY KEY (task_id, user_id),
+          FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+      ''');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_task_reads_user '
+        'ON task_reads(user_id)',
+      );
     }
   }
 
@@ -181,13 +210,14 @@ class CampusDatabase {
       await txn.insert('classes', <String, Object?>{
         'id': 'class-l3',
         'name': 'Licence 3',
-        'description': 'Troisième année de licence informatique.',
+        'description':
+            'Troisième année de licence en sciences de gestion (ESC Sfax).',
         'created_at': now,
       });
       await txn.insert('classes', <String, Object?>{
         'id': 'class-m1',
         'name': 'Master 1',
-        'description': 'Première année de master informatique.',
+        'description': 'Première année de master en finance (ESC Sfax).',
         'created_at': now,
       });
       await txn.insert('groups', <String, Object?>{
@@ -213,7 +243,7 @@ class CampusDatabase {
       await txn.insert('users', <String, Object?>{
         'id': 'user-teacher',
         'name': 'Sirine Jmal',
-        'email': 'sirinejmal@campus.fr',
+        'email': 'sirine.jmal@escs.rnu.tn',
         'password_hash': demoHash,
         'role': 'teacher',
         'is_active': 1,
@@ -222,7 +252,7 @@ class CampusDatabase {
       await txn.insert('users', <String, Object?>{
         'id': 'user-student',
         'name': 'Chaima Abessi',
-        'email': 'chaimaabessi@etudiant.univ.fr',
+        'email': 'chaima.abessi@etudiant.escs.rnu.tn',
         'password_hash': demoHash,
         'role': 'student',
         'class_id': 'class-l3',
@@ -233,7 +263,7 @@ class CampusDatabase {
       await txn.insert('users', <String, Object?>{
         'id': 'user-student-2',
         'name': 'Nora Diallo',
-        'email': 'nora.diallo@etudiant.univ.fr',
+        'email': 'nora.diallo@etudiant.escs.rnu.tn',
         'password_hash': demoHash,
         'role': 'student',
         'class_id': 'class-l3',
@@ -253,8 +283,8 @@ class CampusDatabase {
       final DateTime due = DateTime.now();
       await txn.insert('tasks', <String, Object?>{
         'id': 'task-seed-1',
-        'title': 'Rendre le mini-projet Flutter',
-        'course': 'Développement mobile',
+        'title': 'Rendre le rapport d’analyse financière',
+        'course': 'Finance',
         'description': '',
         'due_at': due.add(const Duration(days: 2)).toIso8601String(),
         'priority': 'urgent',
@@ -270,7 +300,7 @@ class CampusDatabase {
       await txn.insert('tasks', <String, Object?>{
         'id': 'task-seed-2',
         'title': 'Réviser les chapitres 4 à 6',
-        'course': 'Bases de données',
+        'course': 'Comptabilité générale',
         'description': '',
         'due_at': due.add(const Duration(days: 4)).toIso8601String(),
         'priority': 'medium',
@@ -286,7 +316,7 @@ class CampusDatabase {
       await txn.insert('tasks', <String, Object?>{
         'id': 'task-teacher-1',
         'title': 'Rapport de stage – version finale',
-        'course': 'Génie logiciel',
+        'course': 'Gestion de projet',
         'description': 'Déposer le rapport PDF et la présentation associée.',
         'due_at': due.add(const Duration(days: 3)).toIso8601String(),
         'priority': 'urgent',

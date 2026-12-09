@@ -49,7 +49,10 @@ class _TeacherTasksScreenState extends State<TeacherTasksScreen> {
     final String target =
         result.groupLabel ?? result.classLabel ?? 'toute la classe';
     _showSnackBar(
-      task == null ? 'Tâche publiée pour $target.' : 'Publication mise à jour.',
+      task == null
+          ? 'Tâche publiée pour $target. Les étudiants concernés reçoivent '
+                'une notification.'
+          : 'Publication mise à jour.',
     );
   }
 
@@ -156,45 +159,64 @@ class _TeacherTasksScreenState extends State<TeacherTasksScreen> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'Vous ne pouvez modifier ou supprimer que vos propres '
-                        'publications.',
-                        style: theme.textTheme.bodySmall,
+              if (tasks.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          'Vous ne pouvez modifier ou supprimer que vos '
+                          'propres publications.',
+                          style: theme.textTheme.bodySmall,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (canPublish)
-                      FilledButton.icon(
-                        onPressed: teacher == null
-                            ? null
-                            : () => _openEditor(teacher),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Publier'),
-                      ),
-                  ],
+                      const SizedBox(width: 8),
+                      if (canPublish)
+                        FilledButton.icon(
+                          onPressed: teacher == null
+                              ? null
+                              : () => _openEditor(teacher),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Publier'),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               Expanded(
                 child: tasks.isEmpty
-                    ? EmptyState(
-                        icon: Icons.campaign_outlined,
-                        title: 'Aucune publication',
-                        message:
-                            'Créez une tâche avec un titre, une matière, une '
-                            'description, une date limite, une priorité et un '
-                            'groupe.',
-                        action: teacher == null || !canPublish
-                            ? null
-                            : FilledButton.icon(
-                                onPressed: () => _openEditor(teacher),
-                                icon: const Icon(Icons.add),
-                                label: const Text('Publier une tâche'),
-                              ),
+                    ? LayoutBuilder(
+                        builder:
+                            (BuildContext context, BoxConstraints constraints) {
+                              // Le contenu de l'état vide peut dépasser la
+                              // hauteur restante sur un petit téléphone : il
+                              // défile au lieu de déborder.
+                              return SingleChildScrollView(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight: constraints.maxHeight,
+                                  ),
+                                  child: EmptyState(
+                                    icon: Icons.campaign_outlined,
+                                    title: 'Aucune publication',
+                                    message:
+                                        'Créez une tâche avec un titre, une '
+                                        'matière, une description, une date '
+                                        'limite, une priorité et un groupe.',
+                                    action: teacher == null || !canPublish
+                                        ? null
+                                        : FilledButton.icon(
+                                            onPressed: () =>
+                                                _openEditor(teacher),
+                                            icon: const Icon(Icons.add),
+                                            label: const Text(
+                                              'Publier une tâche',
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              );
+                            },
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),

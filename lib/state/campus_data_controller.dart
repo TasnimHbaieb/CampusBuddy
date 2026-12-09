@@ -57,6 +57,11 @@ class CampusDataController extends ChangeNotifier {
   String? _lastError;
   Map<String, int> _statistics = <String, int>{};
 
+  /// Clés `utilisateur::tâche` des publications déjà consultées. La clé
+  /// composite garantit qu'une lecture par un étudiant ne masque jamais la
+  /// notification d'un autre étudiant de la même classe.
+  final Set<String> _readTaskKeys = <String>{};
+
   CampusRepository? get repository => _repository;
   bool get isReady => _ready;
   bool get hasAdmin => _hasAdmin;
@@ -79,6 +84,61 @@ class CampusDataController extends ChangeNotifier {
 
   List<StudyTask> get visibleTasks =>
       PermissionService.visibleTasks(_currentUser, _tasks);
+
+  /// Publications destinées à l'étudiant connecté qu'il n'a pas encore
+  /// consultées. Elles alimentent la pastille de navigation et le panneau de
+  /// notifications du planning.
+  List<StudyTask> get unreadPublishedTasks {
+    final UserAccount? user = _currentUser;
+    if (user == null || user.role != UserRole.student) {
+      return const <StudyTask>[];
+    }
+    final List<StudyTask> unread =
+        visibleTasks
+            .where(
+              (StudyTask task) =>
+                  task.isPublished &&
+                  !task.isDoneFor(user.id) &&
+                  !_readTaskKeys.contains(_readKey(user.id, task.id)),
+            )
+            .toList()
+          ..sort((StudyTask a, StudyTask b) {
+            final DateTime dateA = a.createdAt ?? a.due;
+            final DateTime dateB = b.createdAt ?? b.due;
+            return dateB.compareTo(dateA);
+          });
+    return List<StudyTask>.unmodifiable(unread);
+  }
+
+  int get unreadTaskCount => unreadPublishedTasks.length;
+
+  static String _readKey(String userId, String taskId) => '$userId::$taskId';
+
+  /// Marque comme consultées les publications [tasks] (par défaut, toutes les
+  /// notifications en attente de l'étudiant connecté) et enregistre la lecture
+  /// dans SQLite pour qu'elle survive à la fermeture de l'application.
+  Future<void> markTaskNotificationsRead([Iterable<StudyTask>? tasks]) async {
+    final UserAccount? user = _currentUser;
+    if (user == null || user.role != UserRole.student) return;
+    final List<StudyTask> targets = (tasks ?? unreadPublishedTasks)
+        .where((StudyTask task) => task.isPublished)
+        .toList();
+    if (targets.isEmpty) return;
+    _readTaskKeys.addAll(
+      targets.map((StudyTask task) => _readKey(user.id, task.id)),
+    );
+    notifyListeners();
+    if (_repository == null) return;
+    try {
+      await _repository.markTasksRead(
+        user.id,
+        targets.map((StudyTask task) => task.id),
+      );
+    } catch (error) {
+      _lastError = _describe(error);
+      notifyListeners();
+    }
+  }
 
   /// Charge la base locale et vérifie l'existence d'un administrateur.
   Future<void> initialize() async {
@@ -132,6 +192,12 @@ class CampusDataController extends ChangeNotifier {
       _classes = await _repository.classes();
       _groups = await _repository.groups();
       _tasks = await _repository.tasksFor(_currentUser!);
+      final Set<String> readIds = await _repository.readTaskIds(
+        _currentUser!.id,
+      );
+      _readTaskKeys.addAll(
+        readIds.map((String taskId) => _readKey(_currentUser!.id, taskId)),
+      );
       _statistics = await _repository.statistics();
       _lastError = null;
     } catch (error) {

@@ -468,6 +468,35 @@ class CampusRepository {
     );
   }
 
+  /// Identifiants des publications déjà consultées par [userId].
+  Future<Set<String>> readTaskIds(String userId) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'task_reads',
+      columns: <String>['task_id'],
+      where: 'user_id = ?',
+      whereArgs: <Object?>[userId],
+    );
+    return rows
+        .map((Map<String, Object?> row) => row['task_id']! as String)
+        .toSet();
+  }
+
+  /// Marque une ou plusieurs publications comme lues pour [userId].
+  Future<void> markTasksRead(String userId, Iterable<String> taskIds) async {
+    final List<String> unique = taskIds.toSet().toList();
+    if (unique.isEmpty) return;
+    final String now = DateTime.now().toIso8601String();
+    await _db.transaction((Transaction txn) async {
+      for (final String taskId in unique) {
+        await txn.insert('task_reads', <String, Object?>{
+          'task_id': taskId,
+          'user_id': userId,
+          'read_at': now,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
   Future<void> setCompletion(
     String taskId,
     String studentId, {

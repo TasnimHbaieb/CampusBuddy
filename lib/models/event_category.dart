@@ -27,9 +27,9 @@ extension EventCategoryUi on EventCategory {
   };
 
   Color get color => switch (this) {
-    EventCategory.study => const Color(0xFF3E7BFA),
-    EventCategory.sport => const Color(0xFFF97316),
-    EventCategory.culture => const Color(0xFFE5488E),
-    EventCategory.social => const Color(0xFF0FA37F),
+    EventCategory.study => const Color(0xFF2F6DB5),
+    EventCategory.sport => const Color(0xFFD97706),
+    EventCategory.culture => const Color(0xFFB0446B),
+    EventCategory.social => const Color(0xFF0E7C66),
   };
 }

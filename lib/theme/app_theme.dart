@@ -2,21 +2,28 @@ import 'package:flutter/material.dart';
 
 /// Palette, typographie et thèmes Material 3 partagés par toute l'application.
 ///
-/// L'identité « campus ensoleillé » associe un corail chaleureux, un turquoise
-/// frais et un jaune mangue. Les titres utilisent Poppins, le texte courant
-/// Plus Jakarta Sans : plus de personnalité qu'une police système, tout en
-/// restant très lisible.
+/// L'identité « campus premium » associe une sarcelle profonde et posée, un
+/// terracotta chaleureux et un sable doré. Les titres utilisent Poppins, le
+/// texte courant Plus Jakarta Sans : plus de personnalité qu'une police
+/// système, tout en restant très lisible.
 abstract final class AppTheme {
-  static const Color coral = Color(0xFFFF6B4A);
-  static const Color teal = Color(0xFF00897B);
-  static const Color mango = Color(0xFFF5A623);
-  static const Color plum = Color(0xFF2C1B2E);
+  /// Anciens noms conservés pour les écrans qui les référencent encore.
+  static const Color coral = Color(0xFFE76F51);
+  static const Color teal = Color(0xFF0B6E6E);
+  static const Color mango = Color(0xFFC98A1B);
+  static const Color plum = Color(0xFF16292D);
+
+  /// Couleurs de marque, également utiles aux dégradés des écrans.
+  static const Color ink = Color(0xFF16292D);
+  static const Color sand = Color(0xFFFBF8F2);
+  static const Color gold = Color(0xFFC98A1B);
+  static const Color deepTeal = Color(0xFF0B6E6E);
 
   static const String fontBody = 'PlusJakartaSans';
   static const String fontDisplay = 'Poppins';
 
   static const double spacing = 16.0;
-  static const double radius = 22.0;
+  static const double radius = 20.0;
 
   /// Seuil au-delà duquel on utilise un rail de navigation latéral.
   static const double railBreakpoint = 920;
@@ -30,79 +37,81 @@ abstract final class AppTheme {
 
   static ColorScheme _lightScheme() {
     final ColorScheme base = ColorScheme.fromSeed(
-      seedColor: coral,
+      seedColor: teal,
       brightness: Brightness.light,
     );
     return base.copyWith(
-      primary: const Color(0xFFFF6B4A),
-      onPrimary: const Color(0xFF3D0E00),
-      primaryContainer: const Color(0xFFFFDAD0),
-      onPrimaryContainer: const Color(0xFF3D0E00),
-      secondary: teal,
+      primary: const Color(0xFF0B6E6E),
+      onPrimary: Colors.white,
+      primaryContainer: const Color(0xFFCCEBE7),
+      onPrimaryContainer: const Color(0xFF063F3F),
+      secondary: const Color(0xFFE76F51),
       onSecondary: Colors.white,
-      secondaryContainer: const Color(0xFFB8F4EC),
-      onSecondaryContainer: const Color(0xFF00332E),
-      tertiary: const Color(0xFFB77900),
+      secondaryContainer: const Color(0xFFFFDAD0),
+      onSecondaryContainer: const Color(0xFF4A160A),
+      tertiary: const Color(0xFFC98A1B),
       onTertiary: Colors.white,
       tertiaryContainer: const Color(0xFFFFE7B3),
       onTertiaryContainer: const Color(0xFF3D2A00),
-      surface: const Color(0xFFFFF9F5),
-      onSurface: const Color(0xFF271A20),
+      surface: const Color(0xFFFBF8F2),
+      onSurface: const Color(0xFF16292D),
+      onSurfaceVariant: const Color(0xFF51666A),
       surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: const Color(0xFFFFF3EE),
-      surfaceContainer: const Color(0xFFFBE9E2),
-      surfaceContainerHigh: const Color(0xFFF5DDD5),
-      surfaceContainerHighest: const Color(0xFFEFD1C7),
-      outline: const Color(0xFF8D7168),
-      outlineVariant: const Color(0xFFE8D0C7),
+      surfaceContainerLow: const Color(0xFFF6F1E8),
+      surfaceContainer: const Color(0xFFEFE8DC),
+      surfaceContainerHigh: const Color(0xFFE7DFD1),
+      surfaceContainerHighest: const Color(0xFFDED5C5),
+      outline: const Color(0xFF6F8285),
+      outlineVariant: const Color(0xFFD9E2DF),
       error: const Color(0xFFB3261E),
       onError: Colors.white,
       errorContainer: const Color(0xFFFFDAD6),
       onErrorContainer: const Color(0xFF410002),
-      inverseSurface: const Color(0xFF3B2C32),
-      onInverseSurface: const Color(0xFFFFEDE7),
-      inversePrimary: const Color(0xFFFFB4A1),
-      shadow: const Color(0xFF3D2420),
-      surfaceTint: coral,
+      inverseSurface: const Color(0xFF22383C),
+      onInverseSurface: const Color(0xFFE9F2F0),
+      inversePrimary: const Color(0xFF7FD8D1),
+      shadow: const Color(0xFF0E2A2C),
+      surfaceTint: teal,
     );
   }
 
   static ColorScheme _darkScheme() {
     final ColorScheme base = ColorScheme.fromSeed(
-      seedColor: coral,
+      seedColor: teal,
       brightness: Brightness.dark,
     );
     return base.copyWith(
-      primary: const Color(0xFFFFB4A1),
-      onPrimary: const Color(0xFF5A1600),
-      primaryContainer: const Color(0xFF7C2D12),
-      onPrimaryContainer: const Color(0xFFFFDAD0),
-      secondary: const Color(0xFF6FDDCF),
-      onSecondary: const Color(0xFF003731),
-      secondaryContainer: const Color(0xFF005046),
-      onSecondaryContainer: const Color(0xFFA7F2E8),
-      tertiary: const Color(0xFFFFD48A),
+      primary: const Color(0xFF6FD6CF),
+      onPrimary: const Color(0xFF003735),
+      primaryContainer: const Color(0xFF00504C),
+      onPrimaryContainer: const Color(0xFFA8F2EC),
+      secondary: const Color(0xFFFFB4A1),
+      onSecondary: const Color(0xFF5A1600),
+      secondaryContainer: const Color(0xFF7C2D12),
+      onSecondaryContainer: const Color(0xFFFFDAD0),
+      tertiary: const Color(0xFFF2C46B),
       onTertiary: const Color(0xFF3D2A00),
       tertiaryContainer: const Color(0xFF5B4100),
       onTertiaryContainer: const Color(0xFFFFE7B3),
-      surface: const Color(0xFF171218),
-      onSurface: const Color(0xFFF6E7E1),
-      surfaceContainerLowest: const Color(0xFF110C10),
-      surfaceContainerLow: const Color(0xFF1F171C),
-      surfaceContainer: const Color(0xFF251B21),
-      surfaceContainerHigh: const Color(0xFF30242B),
-      surfaceContainerHighest: const Color(0xFF3E2F36),
-      outline: const Color(0xFFA98C82),
-      outlineVariant: const Color(0xFF51433D),
+      surface: const Color(0xFF0D191B),
+      onSurface: const Color(0xFFE9F2F0),
+      onSurfaceVariant: const Color(0xFFB3C7C5),
+      surfaceContainerLowest: const Color(0xFF081214),
+      surfaceContainerLow: const Color(0xFF132225),
+      surfaceContainer: const Color(0xFF182B2E),
+      surfaceContainerHigh: const Color(0xFF21373A),
+      surfaceContainerHighest: const Color(0xFF2C4447),
+      outline: const Color(0xFF8AA0A2),
+      outlineVariant: const Color(0xFF3B5154),
       error: const Color(0xFFFFB4AB),
       onError: const Color(0xFF690005),
       errorContainer: const Color(0xFF93000A),
       onErrorContainer: const Color(0xFFFFDAD6),
-      inverseSurface: const Color(0xFFF6E7E1),
-      onInverseSurface: const Color(0xFF382E32),
-      inversePrimary: const Color(0xFFC2410C),
+      inverseSurface: const Color(0xFFE9F2F0),
+      onInverseSurface: const Color(0xFF1C3033),
+      inversePrimary: const Color(0xFF0B6E6E),
       shadow: Colors.black,
-      surfaceTint: coral,
+      surfaceTint: const Color(0xFF6FD6CF),
     );
   }
 
@@ -155,16 +164,14 @@ abstract final class AppTheme {
         : scheme.surfaceContainerLowest;
     final RoundedRectangleBorder cardShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
+      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7)),
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       textTheme: textTheme,
-      scaffoldBackgroundColor: isDark
-          ? scheme.surface
-          : const Color(0xFFFFF8F4),
+      scaffoldBackgroundColor: isDark ? scheme.surface : sand,
       canvasColor: scheme.surface,
       appBarTheme: AppBarTheme(
         centerTitle: false,
@@ -180,12 +187,12 @@ abstract final class AppTheme {
         elevation: 0,
         color: cardColor,
         surfaceTintColor: Colors.transparent,
-        shadowColor: scheme.shadow.withValues(alpha: 0.16),
+        shadowColor: scheme.shadow.withValues(alpha: 0.18),
         margin: const EdgeInsets.symmetric(vertical: 7),
         shape: cardShape,
       ),
       dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant.withValues(alpha: 0.55),
+        color: scheme.outlineVariant.withValues(alpha: 0.65),
         thickness: 1,
         space: 1,
       ),
@@ -209,13 +216,13 @@ abstract final class AppTheme {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.8),
+            color: scheme.outlineVariant.withValues(alpha: 0.85),
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.8),
+            color: scheme.outlineVariant.withValues(alpha: 0.85),
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -244,7 +251,7 @@ abstract final class AppTheme {
             TextStyle(fontFamily: fontBody, fontWeight: FontWeight.w700),
           ),
           shape: WidgetStatePropertyAll<OutlinedBorder>(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
         ),
       ),
@@ -257,7 +264,7 @@ abstract final class AppTheme {
             fontWeight: FontWeight.w700,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(17),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
       ),
@@ -272,7 +279,7 @@ abstract final class AppTheme {
             fontWeight: FontWeight.w700,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(15),
           ),
         ),
       ),
@@ -296,11 +303,9 @@ abstract final class AppTheme {
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
-        backgroundColor: isDark
-            ? scheme.surfaceContainerHigh
-            : scheme.surfaceContainerLow,
+        backgroundColor: isDark ? scheme.surfaceContainerHigh : cardColor,
         selectedColor: scheme.secondaryContainer,
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.75)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -318,7 +323,7 @@ abstract final class AppTheme {
         linearTrackColor: scheme.primary.withValues(alpha: 0.14),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 74,
+        height: 76,
         elevation: 0,
         backgroundColor: cardColor,
         surfaceTintColor: Colors.transparent,
@@ -344,7 +349,7 @@ abstract final class AppTheme {
                 ? FontWeight.w700
                 : FontWeight.w500,
             color: states.contains(WidgetState.selected)
-                ? scheme.onSurface
+                ? scheme.primary
                 : scheme.onSurfaceVariant,
           );
         }),
@@ -365,7 +370,7 @@ abstract final class AppTheme {
         selectedLabelTextStyle: TextStyle(
           fontFamily: fontBody,
           fontWeight: FontWeight.w700,
-          color: scheme.onSurface,
+          color: scheme.primary,
         ),
         unselectedLabelTextStyle: TextStyle(
           fontFamily: fontBody,

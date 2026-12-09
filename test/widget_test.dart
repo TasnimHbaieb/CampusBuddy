@@ -65,9 +65,14 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
 
     expect(find.text('À propos'), findsOneWidget);
-    expect(find.text('Atelier Flutter & Material 3'), findsWidgets);
+    expect(
+      find.text('Atelier : business plan & étude de marché'),
+      findsWidgets,
+    );
 
-    await tester.tap(find.byTooltip('Ajouter aux favoris'));
+    // Le premier événement de démonstration est déjà en favori : le bouton
+    // propose donc de le retirer.
+    await tester.tap(find.byTooltip('Retirer des favoris'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Retour à l’accueil'));
     await tester.pumpAndSettle();

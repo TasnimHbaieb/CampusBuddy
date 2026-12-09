@@ -9,6 +9,7 @@ import 'package:campus_buddy/state/campus_data_scope.dart';
 import 'package:campus_buddy/theme/app_theme.dart';
 import 'package:campus_buddy/utils/format.dart';
 import 'package:campus_buddy/widgets/app_snack_bar.dart';
+import 'package:campus_buddy/widgets/brand_logo.dart';
 import 'package:campus_buddy/widgets/empty_state.dart';
 import 'package:campus_buddy/widgets/event_card.dart';
 import 'package:campus_buddy/widgets/quick_action_card.dart';
@@ -126,10 +127,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Largeur maximale du contenu : évite les lignes trop longues et les
   /// tuiles étirées lorsque l'application tourne sur un écran large.
-  static const double _maxContentWidth = 1000;
+  static const double _maxContentWidth = AppTheme.maxContentWidth;
 
-  /// Seuil à partir duquel on passe en disposition « large ».
-  static const double _wideBreakpoint = 900;
+  /// Seuil à partir duquel on passe en disposition « large », aligné sur le
+  /// rail de navigation de la coque principale.
+  static const double _wideBreakpoint = AppTheme.railBreakpoint;
 
   Widget _buildEventCard(CampusEvent event, {required bool canFavorite}) {
     return EventCard(
@@ -258,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
       child: Row(
         children: <Widget>[
-          Image.asset('assets/images/logo.png', width: 40, height: 40),
+          const BrandLogo(size: 42),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -271,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Text(
-                  'Votre compagnon de campus',
+                  '${MockData.campusShortName} · ${MockData.universityName}',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -289,10 +291,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   : 'Afficher mes favoris',
               icon: Badge(
                 isLabelVisible: favorites > 0,
+                backgroundColor: theme.colorScheme.secondary,
+                textColor: Colors.white,
                 label: Text('$favorites'),
                 child: Icon(
                   _favoritesOnly ? Icons.favorite : Icons.favorite_border,
-                  color: _favoritesOnly ? Colors.red : null,
+                  color: _favoritesOnly ? theme.colorScheme.secondary : null,
                 ),
               ),
               onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
@@ -307,92 +311,125 @@ class _HomeScreenState extends State<HomeScreen> {
     required bool wide,
     required List<CampusEvent> events,
   }) {
-    final double bannerHeight = wide ? 190 : 124;
+    final double bannerHeight = wide ? 196 : 136;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        child: Stack(
-          children: <Widget>[
-            Image.asset(
-              'assets/images/banner.png',
-              width: double.infinity,
-              height: bannerHeight,
-              fit: BoxFit.cover,
-            ),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: <Color>[
-                      theme.colorScheme.primary.withValues(alpha: 0.34),
-                      theme.colorScheme.scrim.withValues(alpha: 0.08),
-                      theme.colorScheme.scrim.withValues(alpha: 0.78),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomCenter,
-                    stops: const <double>[0, 0.45, 1],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 12,
-              left: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      Icons.auto_awesome,
-                      size: 13,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      'À la une',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 12,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'Votre campus, vos rendez-vous',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _programSummary(events),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.white70,
-                    ),
-                  ),
-                ],
-              ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: theme.colorScheme.shadow.withValues(alpha: 0.18),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
             ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+          child: SizedBox(
+            height: bannerHeight,
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                Image.asset(
+                  'assets/images/banner.png',
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.high,
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: <Color>[
+                        Color(0x000B2A2D),
+                        Color(0x730B2A2D),
+                        Color(0xF20B2A2D),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: <double>[0, 0.42, 1],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 13,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'À la une',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 14,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'L’ESC Sfax, vos rendez-vous',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            (wide
+                                    ? theme.textTheme.titleLarge
+                                    : theme.textTheme.titleMedium)
+                                ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                      ),
+                      const SizedBox(height: 5),
+                      Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 13,
+                            color: Color(0xCCFFFFFF),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _programSummary(events),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: const Color(0xD9FFFFFF),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -401,63 +438,71 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildAiEntry(ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
-      child: Material(
-        clipBehavior: Clip.antiAlias,
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: <Color>[
-                theme.colorScheme.primaryContainer,
-                theme.colorScheme.tertiaryContainer,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: theme.colorScheme.shadow.withValues(alpha: 0.16),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
             ),
-          ),
-          child: InkWell(
-            onTap: _openAssistant,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-              child: Row(
-                children: <Widget>[
-                  CircleAvatar(
-                    radius: 21,
-                    backgroundColor: theme.colorScheme.primary,
-                    child: Icon(
-                      Icons.auto_awesome,
-                      color: theme.colorScheme.onPrimary,
+          ],
+        ),
+        child: Material(
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: <Color>[Color(0xFF0B6E6E), Color(0xFF0A3F46)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: InkWell(
+              onTap: _openAssistant,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+                child: Row(
+                  children: <Widget>[
+                    CircleAvatar(
+                      radius: 21,
+                      backgroundColor: Colors.white.withValues(alpha: 0.16),
+                      child: const Icon(
+                        Icons.auto_awesome,
+                        color: Color(0xFFFFD48A),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'CampusBuddy AI',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: theme.colorScheme.onPrimaryContainer,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'CampusBuddy AI',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
-                        Text(
-                          'Événements, planning et services : posez votre question.',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer
-                                .withValues(alpha: 0.8),
+                          Text(
+                            'Événements, planning et services de l’ESC : posez votre question.',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.78),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ],
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -519,13 +564,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: SizedBox(
-        height: 96,
+        height: 100,
         child: GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 4,
-            mainAxisExtent: 96,
+            mainAxisExtent: 100,
             crossAxisSpacing: 8,
           ),
           children: MockData.quickActions

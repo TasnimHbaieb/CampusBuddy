@@ -112,7 +112,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
     PlatformServices.showResultSnackBar(
       context,
-      'Site du campus ouvert.',
+      'Site de l’ESC Sfax ouvert.',
       'Ouverture impossible.',
       ok,
     );
@@ -120,7 +120,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _shareApp() async {
     final bool ok = await PlatformServices.share(
-      'Découvrez CampusBuddy : événements, planning et services du campus !',
+      'Découvrez CampusBuddy : l’application des étudiantes de l’ESC Sfax '
+      'pour les événements, le planning et les services du campus !',
       subject: 'CampusBuddy',
     );
     if (!mounted) return;
@@ -245,6 +246,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                         Text(account.email, style: theme.textTheme.bodySmall),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${MockData.campusShortName} · ${MockData.universityName}',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(height: 10),
                         Chip(
                           avatar: const Icon(Icons.badge_outlined, size: 18),
@@ -315,7 +324,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               gradient: LinearGradient(
                 colors: <Color>[
                   theme.colorScheme.primary,
-                  theme.colorScheme.tertiary,
+                  const Color(0xFF0A3F46),
                 ],
               ),
             ),
@@ -387,6 +396,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Icon(
+                            Icons.school_outlined,
+                            size: 16,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${MockData.campusName} · ${MockData.universityName}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       Wrap(
@@ -594,8 +625,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: <Widget>[
           ListTile(
             leading: const Icon(Icons.language),
-            title: const Text('Site officiel du campus'),
-            subtitle: const Text('Ouvrir dans le navigateur'),
+            title: const Text('Site de l’ESC Sfax'),
+            subtitle: const Text('escs.rnu.tn · Université de Sfax'),
             trailing: const Icon(Icons.open_in_new),
             onTap: _openSite,
           ),

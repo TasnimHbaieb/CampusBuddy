@@ -1,6 +1,6 @@
 # CampusBuddy
 
-Application mobile Flutter « compagnon de campus » : trois espaces (administration, enseignant, étudiant), événements, planning, profil, services du campus et assistant IA local.
+Application mobile Flutter « compagnon de campus » pour les étudiantes de l’École Supérieure de Commerce de Sfax (Université de Sfax) : trois espaces (administration, enseignant, étudiant), événements, planning, profil, services du campus et assistant IA local.
 
 ## 🎯 Objectif
 
@@ -12,6 +12,7 @@ Regrouper dans une seule application les informations et les actions utiles à l
 - **Accueil** : recherche instantanée, filtres par catégorie, favoris, grille de raccourcis, liste défilante d’événements.
 - **Détail événement** : date, lieu, description, tags, mini-plan, ouverture de site, itinéraire Google Maps, partage natif.
 - **Planning** : ajout de tâches personnelles, priorités radio, checkbox, suppression par balayage, double appui pour terminer ; publications de l’enseignant visibles par groupe et cochables individuellement par chaque étudiant.
+- **Notifications de tâches** : chaque publication d’un enseignant pour une classe ou un groupe affiche une pastille sur l’onglet Planning et un bandeau listant les nouvelles tâches ; la lecture est enregistrée dans SQLite pour chaque étudiant.
 - **Administration** : création/modification/suppression d’événements, ajout et gestion des comptes étudiants/enseignants, activation et désactivation.
 - **Espace enseignant** : publication de tâches pour un groupe, modification et suppression limitées à ses propres publications.
 - **Profil** : formulaire, niveaux radio, centres d’intérêt, mode sombre global, liens et partage.
@@ -36,7 +37,7 @@ lib/
 └── widgets/                  # EventCard, TaskTile, SessionHeader, éditeurs, AiChatBubble, etc.
 ```
 
-Les ressources graphiques sont générées localement par `tools/generate_assets.py` (PNG sans dépendance externe) et déclarées dans `pubspec.yaml`.
+Les ressources graphiques sont générées localement par `tools/generate_assets.py` et `tools/generate_logo.py` (logo de la palette sarcelle/terracotta et icônes Android, web et Windows), puis déclarées dans `pubspec.yaml`.
 
 ## 🚀 Lancement
 
@@ -49,7 +50,7 @@ flutter build apk --release
 flutter build windows --release
 ```
 
-La suite compte **74 tests** (unitaires, widgets, parcours de session et 8 captures golden). Pour régénérer les captures d’écran :
+La suite compte **126 tests** (unitaires, widgets, parcours de session, notifications et 8 captures golden). Pour régénérer les captures d’écran :
 
 ```powershell
 flutter test --update-goldens test/screenshots_test.dart
@@ -61,13 +62,15 @@ L’application démarre sur l’écran de connexion. Trois comptes fictifs sont
 
 | Rôle | Adresse e-mail | Accès principal |
 |---|---|---|
-| Administration | `tasnimhbaieb@campus.fr` | Événements et comptes |
-| Enseignant | `sirinejmal@campus.fr` | Publications pour le Groupe A |
-| Étudiant | `chaimaabessi@etudiant.univ.fr` | Événements, planning, profil |
+| Administration | `tasnim.hbaieb@escs.rnu.tn` | Événements et comptes |
+| Enseignant | `sirine.jmal@escs.rnu.tn` | Publications pour le Groupe A |
+| Étudiant | `chaima.abessi@etudiant.escs.rnu.tn` | Événements, planning, profil |
+
+Les raccourcis et les fiches d’événements ouvrent des pages réelles de l’ESC Sfax (site officiel, bibliothèque, scolarité, stages, clubs, manifestations sportives et culturelles).
 
 Les droits sont centralisés dans `lib/services/permission_service.dart`. Les données restent dans `CampusDataController` : une publication créée par l’enseignant est visible par l’étudiant après déconnexion/reconnexion, sans API ni base de données. La session elle-même n’est pas persistée après fermeture de l’application.
 
-Le détail des règles, de la matrice des droits et des tests est disponible dans [`docs/05_sessions_et_droits.md`](docs/05_sessions_et_droits.md).
+Les règles de droits sont centralisées dans `PermissionService` et couvertes par `test/permission_service_test.dart` et `test/session_flow_test.dart`.
 
 ### 🤖 CampusBuddy AI
 
@@ -77,17 +80,12 @@ Par défaut, l’assistant utilise un **moteur local déterministe** : aucune cl
 flutter run --dart-define=CAMPUS_AI_ENDPOINT=https://exemple.fr/api/chat
 ```
 
-Le contrat JSON attendu, les données transmises et les points de configuration sont décrits dans [`docs/04_campus_buddy_ai.md`](docs/04_campus_buddy_ai.md).
+Le contrat JSON attendu, les données transmises et les points de configuration sont définis dans `lib/services/ai_service.dart`, `lib/services/backend_ai_service.dart` et `lib/services/ai_http_client.dart`.
 
-## 📚 Livrables
+## 📚 Ressources
 
-| Livrable | Fichier |
+| Ressource | Fichier |
 |---|---|
-| Cahier des charges et architecture | [`docs/01_cahier_des_charges.md`](docs/01_cahier_des_charges.md) |
-| Rapport d’intégration de l’IA | [`docs/02_rapport_integration_ia.md`](docs/02_rapport_integration_ia.md) |
-| Rapport de captures d’écran | [`docs/03_rapport_captures_ecran.md`](docs/03_rapport_captures_ecran.md) |
-| **Dossier technique CampusBuddy AI** | [`docs/04_campus_buddy_ai.md`](docs/04_campus_buddy_ai.md) |
-| **Sessions, rôles et droits** | [`docs/05_sessions_et_droits.md`](docs/05_sessions_et_droits.md) |
 | Captures générées | [`screenshots/`](screenshots/) |
 | Tests automatisés | [`test/`](test/) |
 

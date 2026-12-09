@@ -49,7 +49,7 @@ class SessionHeader extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: <Color>[
                     theme.colorScheme.primary,
-                    theme.colorScheme.secondary,
+                    const Color(0xFF0A3F46),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(13),

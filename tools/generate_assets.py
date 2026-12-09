@@ -106,21 +106,14 @@ class Canvas:
 
 
 def make_logo() -> None:
-    c = Canvas(512, 512)
-    c.gradient((79, 70, 229), (37, 99, 235), diagonal=True)
-    c.circle(256, 256, 210, (255, 255, 255), 0.10)
-    # Bâtiment universitaire stylisé
-    c.rect(120, 270, 392, 380, (255, 255, 255))
-    c.polygon([(105, 270), (256, 165), (407, 270)], (255, 255, 255))
-    c.rect(232, 330, 280, 380, (79, 70, 229))
-    for x in (150, 186, 326, 362):
-        c.rect(x, 292, x + 22, 322, (79, 70, 229))
-    c.rect(80, 392, 432, 414, (255, 255, 255), 0.85)
-    # Livre ouvert
-    c.polygon([(170, 432), (250, 414), (250, 470), (170, 486)], (255, 215, 120))
-    c.polygon([(262, 414), (342, 432), (342, 486), (262, 470)], (255, 215, 120))
-    c.line(256, 414, 256, 470, 4, (79, 70, 229))
-    c.save(os.path.join(OUT_DIR, "logo.png"))
+    # Le logo est généré par `tools/generate_logo.py`, qui produit aussi les
+    # icônes du lanceur Android, du favicon web et de Windows.
+    import sys
+
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from generate_logo import generate_logo
+
+    generate_logo()
 
 
 def make_banner() -> None:

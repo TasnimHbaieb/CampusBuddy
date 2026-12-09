@@ -8,6 +8,7 @@ import 'package:campus_buddy/services/auth_service.dart';
 import 'package:campus_buddy/state/campus_data_controller.dart';
 import 'package:campus_buddy/state/campus_data_scope.dart';
 import 'package:campus_buddy/utils/validators.dart';
+import 'package:campus_buddy/widgets/brand_logo.dart';
 import 'package:flutter/material.dart';
 
 /// Mode du formulaire d'authentification.
@@ -232,11 +233,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     final bool wide = constraints.maxWidth >= 780;
                     final Widget form = _buildAuthCard(theme, data);
                     final Widget side = _buildSidePanel(theme, data);
+                    final Widget welcome = _buildWelcome(
+                      theme,
+                      showVisual: wide,
+                    );
                     return wide
                         ? Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: <Widget>[
-                              Expanded(child: _buildWelcome(theme)),
+                              Expanded(child: welcome),
                               const SizedBox(width: 28),
                               SizedBox(
                                 width: 420,
@@ -252,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           )
                         : Column(
                             children: <Widget>[
-                              _buildWelcome(theme),
+                              welcome,
                               const SizedBox(height: 20),
                               form,
                               const SizedBox(height: 14),
@@ -269,13 +274,13 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildWelcome(ThemeData theme) {
+  Widget _buildWelcome(ThemeData theme, {required bool showVisual}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Row(
           children: <Widget>[
-            Image.asset('assets/images/logo.png', width: 54, height: 54),
+            const BrandLogo(size: 54),
             const SizedBox(width: 12),
             Text(
               'CampusBuddy',
@@ -287,7 +292,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 18),
         Text(
-          'Bienvenue sur\nvotre campus.',
+          'Bienvenue à\nl’ESC Sfax.',
           style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.w900,
             height: 1.05,
@@ -295,8 +300,9 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 10),
         Text(
-          'Choisissez votre espace, puis connectez-vous ou créez votre compte. '
-          'Tout reste sur cet appareil : aucune donnée n’est envoyée en ligne.',
+          'L’application des étudiantes de l’École Supérieure de Commerce de '
+          'Sfax (Université de Sfax). Connectez-vous ou créez votre compte ; '
+          'tout reste sur cet appareil.',
           style: theme.textTheme.bodyLarge?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
             height: 1.45,
@@ -312,6 +318,58 @@ class _LoginScreenState extends State<LoginScreen> {
             _badge(theme, Icons.wifi_off_outlined, 'Sans réseau'),
           ],
         ),
+        if (showVisual) ...<Widget>[
+          const SizedBox(height: 26),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: theme.colorScheme.shadow.withValues(alpha: 0.2),
+                  blurRadius: 26,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: SizedBox(
+                height: 218,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    Image.asset(
+                      'assets/images/banner.png',
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
+                    ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[Color(0x000B2A2D), Color(0xCC0B2A2D)],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 18,
+                      right: 18,
+                      bottom: 16,
+                      child: Text(
+                        'L’ESC Sfax dans votre poche.',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

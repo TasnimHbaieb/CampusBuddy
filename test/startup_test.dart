@@ -45,7 +45,7 @@ void main() {
     // Le premier lancement ne doit plus imposer la création d'un administrateur.
     expect(find.text('Premier administrateur'), findsNothing);
     expect(find.text('Connexion'), findsOneWidget);
-    expect(find.text('chaimaabessi@etudiant.univ.fr'), findsOneWidget);
+    expect(find.text('chaima.abessi@etudiant.escs.rnu.tn'), findsOneWidget);
   });
 
   testWidgets('l’administration est proposée sans bloquer les autres espaces', (

@@ -8,6 +8,7 @@ import 'package:campus_buddy/services/ai_service.dart';
 import 'package:campus_buddy/state/campus_data_controller.dart';
 import 'package:campus_buddy/state/campus_data_scope.dart';
 import 'package:campus_buddy/theme/app_theme.dart';
+import 'package:campus_buddy/widgets/brand_logo.dart';
 import 'package:campus_buddy/widgets/theme_mode_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -37,7 +38,8 @@ class CampusBuddyApp extends StatefulWidget {
 
   /// Dépendances facultatives de l'assistant, injectées par les tests et les
   /// captures d'écran. En production, le moteur et l'horloge par défaut sont
-  /// utilisés.
+  /// utilisés. L'horloge sert aussi de référence aux valeurs par défaut du
+  /// planning pour rendre les captures reproductibles.
   final AiService? aiService;
   final DateTime Function()? aiClock;
 
@@ -143,7 +145,7 @@ class _StartupGate extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Image.asset('assets/images/logo.png', width: 72, height: 72),
+                const BrandLogo(size: 76),
                 const SizedBox(height: 14),
                 Text(
                   'CampusBuddy',

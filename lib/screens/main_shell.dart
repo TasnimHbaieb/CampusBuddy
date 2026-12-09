@@ -10,6 +10,7 @@ import 'package:campus_buddy/services/ai_service.dart';
 import 'package:campus_buddy/state/campus_data_controller.dart';
 import 'package:campus_buddy/state/campus_data_scope.dart';
 import 'package:campus_buddy/theme/app_theme.dart';
+import 'package:campus_buddy/widgets/brand_logo.dart';
 import 'package:campus_buddy/widgets/session_header.dart';
 import 'package:flutter/material.dart';
 
@@ -65,6 +66,13 @@ class _MainShellState extends State<MainShell> {
 
   void _openAssistant() => _select(2);
 
+  /// Ajoute la pastille des notifications au planning de l'étudiant.
+  Widget _withBadge(UserAccount user, Widget icon, int index) {
+    final int count = CampusDataScope.of(context).unreadTaskCount;
+    if (index != 1 || user.role != UserRole.student || count == 0) return icon;
+    return Badge.count(count: count, child: icon);
+  }
+
   void _signOut() {
     CampusDataScope.of(context).signOut();
     Navigator.of(context)
@@ -115,7 +123,10 @@ class _MainShellState extends State<MainShell> {
     final Widget workspace = switch (role) {
       UserRole.admin => const AdminScreen(),
       UserRole.teacher => const TeacherTasksScreen(),
-      UserRole.student => PlannerScreen(onOpenAssistant: _openAssistant),
+      UserRole.student => PlannerScreen(
+        onOpenAssistant: _openAssistant,
+        clock: widget.aiClock,
+      ),
     };
     return <Widget>[
       HomeScreen(onOpenAssistant: _openAssistant),
@@ -156,18 +167,31 @@ class _MainShellState extends State<MainShell> {
         if (!useRail) {
           return Scaffold(
             body: SafeArea(bottom: false, child: content),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: safeIndex,
-              onDestinationSelected: _select,
-              destinations: items
-                  .map(
-                    (_NavItem item) => NavigationDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.selectedIcon),
-                      label: item.label,
+            bottomNavigationBar: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant
+                        .withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+              child: NavigationBar(
+                selectedIndex: safeIndex,
+                onDestinationSelected: _select,
+                destinations: <NavigationDestination>[
+                  for (int i = 0; i < items.length; i++)
+                    NavigationDestination(
+                      icon: _withBadge(user, Icon(items[i].icon), i),
+                      selectedIcon: _withBadge(
+                        user,
+                        Icon(items[i].selectedIcon),
+                        i,
+                      ),
+                      label: items[i].label,
                     ),
-                  )
-                  .toList(),
+                ],
+              ),
             ),
           );
         }
@@ -194,15 +218,18 @@ class _MainShellState extends State<MainShell> {
                       ),
                       child: _BrandMark(extended: extendedRail),
                     ),
-                    destinations: items
-                        .map(
-                          (_NavItem item) => NavigationRailDestination(
-                            icon: Icon(item.icon),
-                            selectedIcon: Icon(item.selectedIcon),
-                            label: Text(item.label),
+                    destinations: <NavigationRailDestination>[
+                      for (int i = 0; i < items.length; i++)
+                        NavigationRailDestination(
+                          icon: _withBadge(user, Icon(items[i].icon), i),
+                          selectedIcon: _withBadge(
+                            user,
+                            Icon(items[i].selectedIcon),
+                            i,
                           ),
-                        )
-                        .toList(),
+                          label: Text(items[i].label),
+                        ),
+                    ],
                   ),
                 ),
                 const VerticalDivider(width: 1),
@@ -255,7 +282,7 @@ class _BrandMark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Image.asset('assets/images/logo.png', width: 38, height: 38),
+        const BrandLogo(size: 38),
         if (extended) ...<Widget>[
           const SizedBox(width: 10),
           Flexible(

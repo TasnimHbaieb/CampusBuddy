@@ -83,7 +83,7 @@ void main() {
   });
 
   test('le mot de passe n’est jamais stocké en clair', () async {
-    final UserAccount teacher = await user('sirinejmal@campus.fr');
+    final UserAccount teacher = await user('sirine.jmal@escs.rnu.tn');
     expect(teacher.passwordHash, isNotNull);
     expect(teacher.passwordHash, startsWith('pbkdf2_sha256\$'));
     expect(teacher.passwordHash, isNot(contains('campus2026')));
@@ -212,9 +212,11 @@ void main() {
   test(
     'une publication de groupe est visible du bon groupe uniquement',
     () async {
-      final UserAccount teacher = await user('sirinejmal@campus.fr');
-      final UserAccount groupA = await user('chaimaabessi@etudiant.univ.fr');
-      final UserAccount groupB = await user('nora.diallo@etudiant.univ.fr');
+      final UserAccount teacher = await user('sirine.jmal@escs.rnu.tn');
+      final UserAccount groupA = await user(
+        'chaima.abessi@etudiant.escs.rnu.tn',
+      );
+      final UserAccount groupB = await user('nora.diallo@etudiant.escs.rnu.tn');
 
       await publishedTask(
         id: 'task-group-a',
@@ -257,9 +259,11 @@ void main() {
   test(
     'une publication de classe est visible par tous ses étudiants',
     () async {
-      final UserAccount teacher = await user('sirinejmal@campus.fr');
-      final UserAccount groupA = await user('chaimaabessi@etudiant.univ.fr');
-      final UserAccount groupB = await user('nora.diallo@etudiant.univ.fr');
+      final UserAccount teacher = await user('sirine.jmal@escs.rnu.tn');
+      final UserAccount groupA = await user(
+        'chaima.abessi@etudiant.escs.rnu.tn',
+      );
+      final UserAccount groupB = await user('nora.diallo@etudiant.escs.rnu.tn');
 
       await publishedTask(
         id: 'task-class-l3',
@@ -280,8 +284,8 @@ void main() {
   );
 
   test('une tâche personnelle reste privée à son propriétaire', () async {
-    final UserAccount groupA = await user('chaimaabessi@etudiant.univ.fr');
-    final UserAccount groupB = await user('nora.diallo@etudiant.univ.fr');
+    final UserAccount groupA = await user('chaima.abessi@etudiant.escs.rnu.tn');
+    final UserAccount groupB = await user('nora.diallo@etudiant.escs.rnu.tn');
 
     await repository.insertTask(
       StudyTask(
@@ -308,9 +312,9 @@ void main() {
   });
 
   test('l’état coché d’une publication est stocké par étudiant', () async {
-    final UserAccount teacher = await user('sirinejmal@campus.fr');
-    final UserAccount groupA = await user('chaimaabessi@etudiant.univ.fr');
-    final UserAccount groupB = await user('nora.diallo@etudiant.univ.fr');
+    final UserAccount teacher = await user('sirine.jmal@escs.rnu.tn');
+    final UserAccount groupA = await user('chaima.abessi@etudiant.escs.rnu.tn');
+    final UserAccount groupB = await user('nora.diallo@etudiant.escs.rnu.tn');
 
     await publishedTask(
       id: 'task-completion',

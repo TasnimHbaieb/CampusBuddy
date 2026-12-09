@@ -142,7 +142,7 @@ void main() {
       }
 
       expect(
-        (await register(email: 'sirinejmal@campus.fr')).error,
+        (await register(email: 'sirine.jmal@escs.rnu.tn')).error,
         contains('déjà utilisée'),
       );
       expect(

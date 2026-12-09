@@ -18,6 +18,9 @@ void main() {
   final UserAccount admin = MockData.accounts.firstWhere(
     (UserAccount account) => account.role == UserRole.admin,
   );
+  final UserAccount teacher = MockData.accounts.firstWhere(
+    (UserAccount account) => account.role == UserRole.teacher,
+  );
 
   Future<void> openEveryTab(
     WidgetTester tester,
@@ -95,5 +98,28 @@ void main() {
   ) async {
     await openEveryTab(tester, const Size(320, 568));
     expect(find.text('Connexion'), findsOneWidget);
+  });
+
+  testWidgets('espace enseignant sur petit téléphone 320 × 568', (
+    WidgetTester tester,
+  ) async {
+    await openEveryTab(tester, const Size(320, 568), initialUser: teacher);
+  });
+
+  testWidgets('espace enseignant sur téléphone standard 390 × 844', (
+    WidgetTester tester,
+  ) async {
+    await openEveryTab(tester, const Size(390, 844), initialUser: teacher);
+  });
+
+  testWidgets('espace enseignant sur tablette 768 × 1024', (
+    WidgetTester tester,
+  ) async {
+    await openEveryTab(tester, const Size(768, 1024), initialUser: teacher);
+  });
+
+  testWidgets('bureau : espace enseignant', (WidgetTester tester) async {
+    await openEveryTab(tester, const Size(1280, 800), initialUser: teacher);
+    expect(find.byType(NavigationRail), findsOneWidget);
   });
 }

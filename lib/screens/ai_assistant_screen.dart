@@ -288,10 +288,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: <Color>[
-            theme.colorScheme.primary,
-            theme.colorScheme.tertiary,
-          ],
+          colors: <Color>[theme.colorScheme.primary, const Color(0xFF0A3F46)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
